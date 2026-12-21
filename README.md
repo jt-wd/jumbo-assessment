@@ -31,6 +31,17 @@ npm run lint       # check
 npm run lint:fix   # auto-fix
 ```
 
+## Unit Tests
+
+Unit and component tests use [Vitest](https://vitest.dev) with [`@nuxt/test-utils`](https://nuxt.com/docs/4.x/getting-started/testing):
+
+```bash
+npm run test:unit
+```
+
+- `test/unit/` — plain unit tests (Node environment)
+- `test/nuxt/` — component tests in the Nuxt environment (e.g. `mountSuspended`)
+
 ## End-to-End Tests
 
 Tests are written with [Playwright](https://playwright.dev) and [`@nuxt/test-utils`](https://nuxt.com/docs/4.x/getting-started/testing). Before running the suite for the first time, install the Chromium browser binary (it is cached outside the repo, so it is not installed by `npm install`):
