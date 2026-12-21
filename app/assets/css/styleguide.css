@@ -1,0 +1,152 @@
+/*
+ * Jumbo styleguide
+ * Values derived from the Kompas design tokens used on jumbo.com.
+ * See docs/styleguide.md for the reference and usage notes.
+ */
+
+:root {
+  /* Brand */
+  --color-brand-primary: #fcbf00; /* Jumbo yellow — primary actions */
+  --color-brand-primary-hover: #fdcc33;
+  --color-brand-primary-active: #fdd966;
+  --color-brand-secondary: #e3000a; /* Jumbo red — accents, promotions */
+  --color-brand-secondary-dark: #b60008;
+
+  /* Text */
+  --color-text: #171717;
+  --color-text-support: #757575;
+  --color-text-inverted: #ffffff;
+  --color-text-on-primary: #000000;
+
+  /* Surfaces */
+  --color-bg: #ffffff;
+  --color-bg-support: #f1f1f1;
+  --color-bg-highlight: #fff9e5;
+
+  /* Lines and states */
+  --color-border: #e3e3e3;
+  --color-focus: #0a4fff;
+  --color-positive: #00812d;
+
+  /* Typography */
+  --font-sans: "Jumbo The Sans", JumboTheSans, "Helvetica Neue", Arial, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* Type scale (size / line-height) */
+  --text-h1: 2rem; /* 32px */
+  --leading-h1: 2.4rem; /* 38.4px */
+  --text-h2: 1.75rem; /* 28px */
+  --leading-h2: 2.1rem; /* 33.6px */
+  --text-h3: 1.5rem; /* 24px */
+  --leading-h3: 1.8rem; /* 28.8px */
+  --text-h4: 1.25rem; /* 20px */
+  --leading-h4: 1.5rem; /* 24px */
+  --text-h5: 1.125rem; /* 18px */
+  --leading-h5: 1.35rem; /* 21.6px */
+  --text-h6: 1rem; /* 16px */
+  --leading-h6: 1.2rem; /* 19.2px */
+  --text-body: 1rem; /* 16px */
+  --leading-body: 1.5rem; /* 24px */
+  --text-support: 0.875rem; /* 14px */
+  --leading-support: 1.25rem; /* 20px */
+  --text-small: 0.75rem; /* 12px */
+  --leading-small: 1.125rem; /* 18px */
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Shape */
+  --radius-card: 8px;
+  --radius-pill: 200px;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0 0 var(--space-1);
+  font-family: inherit;
+  font-weight: var(--font-weight-regular);
+}
+
+/* Jumbo headlines are regular weight; emphasis comes from <strong>. */
+h1 {
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+}
+
+h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+h3 {
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+}
+
+h4 {
+  font-size: var(--text-h4);
+  line-height: var(--leading-h4);
+}
+
+h5 {
+  font-size: var(--text-h5);
+  line-height: var(--leading-h5);
+}
+
+h6 {
+  font-size: var(--text-h6);
+  line-height: var(--leading-h6);
+}
+
+h1 strong,
+h2 strong,
+h3 strong,
+h4 strong,
+h5 strong,
+h6 strong {
+  font-weight: var(--font-weight-black);
+}
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+strong,
+b {
+  font-weight: var(--font-weight-bold);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
