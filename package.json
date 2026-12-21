@@ -22,5 +22,9 @@
     "@nuxt/test-utils": "^4.5.0",
     "@playwright/test": "^1.66.0",
     "eslint": "^10.17.0"
+  },
+  "overrides": {
+    "readdir-glob": "4.0.0",
+    "tar": "8.1.8"
   }
 }

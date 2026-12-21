@@ -64,6 +64,15 @@ npm run preview
 
 See the [Nuxt deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 
+## Dependency Overrides
+
+`package.json` pins two transitive dependencies via `overrides` to clear `npm audit` findings in Nuxt's build toolchain:
+
+- `tar` → `8.1.8` (via `nuxt` → `nitropack` → `@vercel/nft` → `@mapbox/node-pre-gyp`, which still declares `^7.4.0`; tar 8 is API-incompatible with node-pre-gyp's unused install/package paths, but works for Nuxt builds)
+- `readdir-glob` → `4.0.0` (via `nitropack` → `archiver`, to pick up `minimatch@11`)
+
+Re-check these on each Nuxt upgrade and drop them once upstream widens its dependency ranges.
+
 ## Project Docs
 
 - `docs/agents/` — conventions consumed by engineering skills (issue tracker, triage labels, domain docs). See `AGENTS.md`.
