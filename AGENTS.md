@@ -1,3 +1,9 @@
+## Commands
+
+- **Lint:** `npm run lint` (auto-fix with `npm run lint:fix`)
+- **Unit tests:** none configured yet — no unit test runner is installed in this repo
+- **End-to-end tests:** `npm run test:e2e` (Playwright; run `npx playwright install chromium` once per machine first)
+
 ## Agent skills
 
 ### Issue tracker
