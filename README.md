@@ -58,7 +58,7 @@ Then run the tests:
 npm run test:e2e
 ```
 
-- Test files live in `tests/` (currently `tests/home.spec.ts`).
+- Test files live in `e2e/` (currently `e2e/home.spec.ts`).
 - On failure, Playwright writes traces to `test-results/` and reports to `playwright-report/` (both git-ignored). Run `npx playwright show-report` to view the HTML report.
 
 ## Production

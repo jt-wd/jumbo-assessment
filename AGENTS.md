@@ -2,7 +2,7 @@
 
 - **Lint:** `npm run lint` (auto-fix with `npm run lint:fix`)
 - **Unit tests:** `npm run test:unit` (Vitest; tests are co-located with source in `app/` — `*.unit.spec.ts` for plain unit tests, `*.nuxt.spec.ts` for Nuxt-environment component tests)
-- **End-to-end tests:** `npm run test:e2e` (Playwright; run `npx playwright install chromium` once per machine first)
+- **End-to-end tests:** `npm run test:e2e` (Playwright, tests in `e2e/`; run `npx playwright install chromium` once per machine first)
 
 ## Agent skills
 
