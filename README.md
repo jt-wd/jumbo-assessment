@@ -39,8 +39,10 @@ Unit and component tests use [Vitest](https://vitest.dev) with [`@nuxt/test-util
 npm run test:unit
 ```
 
-- `test/unit/` — plain unit tests (Node environment)
-- `test/nuxt/` — component tests in the Nuxt environment (e.g. `mountSuspended`)
+Tests are co-located with the code inside `app/`:
+
+- `*.unit.spec.ts` — plain unit tests (Node environment)
+- `*.nuxt.spec.ts` — component tests in the Nuxt environment (e.g. `mountSuspended`), e.g. `app/app.nuxt.spec.ts`
 
 ## End-to-End Tests
 
