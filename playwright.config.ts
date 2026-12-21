@@ -7,7 +7,7 @@ export default defineConfig<ConfigOptions>({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     nuxt: {
       rootDir: fileURLToPath(new URL('.', import.meta.url)),
