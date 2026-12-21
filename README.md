@@ -22,6 +22,15 @@ Start the development server on `http://localhost:3000`:
 npm run dev
 ```
 
+## Linting
+
+Linting is provided by the official [`@nuxt/eslint`](https://eslint.nuxt.com) module with a generated flat config (`eslint.config.mjs`):
+
+```bash
+npm run lint       # check
+npm run lint:fix   # auto-fix
+```
+
 ## End-to-End Tests
 
 Tests are written with [Playwright](https://playwright.dev) and [`@nuxt/test-utils`](https://nuxt.com/docs/4.x/getting-started/testing). Before running the suite for the first time, install the Chromium browser binary (it is cached outside the repo, so it is not installed by `npm install`):
