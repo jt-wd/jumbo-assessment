@@ -1,6 +1,7 @@
 ## Commands
 
 - **Lint:** `npm run lint` (auto-fix with `npm run lint:fix`)
+- **Typecheck:** `npm run typecheck` (`nuxt typecheck`, powered by `vue-tsc`)
 - **Unit tests:** `npm run test:unit` (Vitest; tests are co-located with source in `app/` — `*.unit.spec.ts` for plain unit tests, `*.nuxt.spec.ts` for Nuxt-environment component tests)
 - **End-to-end tests:** `npm run test:e2e` (Playwright, tests in `e2e/`; run `npx playwright install chromium` once per machine first)
 

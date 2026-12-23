@@ -31,6 +31,16 @@ npm run lint       # check
 npm run lint:fix   # auto-fix
 ```
 
+## Type Checking
+
+The project is written in TypeScript. Nuxt generates its type config on `npm install` (`nuxt prepare`), and static type checking runs through [`vue-tsc`](https://github.com/vuejs/language-tools):
+
+```bash
+npm run typecheck
+```
+
+This checks the app, server, shared, and config projects defined in `tsconfig.json` (`nuxt typecheck`).
+
 ## Unit Tests
 
 Unit and component tests use [Vitest](https://vitest.dev) with [`@nuxt/test-utils`](https://nuxt.com/docs/4.x/getting-started/testing):
@@ -83,6 +93,7 @@ See the [Nuxt deployment documentation](https://nuxt.com/docs/getting-started/de
 
 - `tar` → `8.1.8` (via `nuxt` → `nitropack` → `@vercel/nft` → `@mapbox/node-pre-gyp`, which still declares `^7.4.0`; tar 8 is API-incompatible with node-pre-gyp's unused install/package paths, but works for Nuxt builds)
 - `readdir-glob` → `4.0.0` (via `nitropack` → `archiver`, to pick up `minimatch@11`)
+- `minimatch` → `11.0.13` and `glob` → `14.0.9` (via `@vue/test-utils` → `js-beautify`)
 
 Re-check these on each Nuxt upgrade and drop them once upstream widens its dependency ranges.
 
