@@ -7,7 +7,11 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['app/**/*.unit.{test,spec}.ts'],
+          include: [
+            'app/**/*.unit.{test,spec}.ts',
+            'server/**/*.unit.{test,spec}.ts',
+            'shared/**/*.unit.{test,spec}.ts',
+          ],
           environment: 'node',
           passWithNoTests: true,
         },

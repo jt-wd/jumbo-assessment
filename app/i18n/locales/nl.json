@@ -1,0 +1,16 @@
+{
+  "overview": {
+    "empty": "Geen resultaten gevonden",
+    "pagination": {
+      "navLabel": "Paginering",
+      "previous": "Vorige pagina",
+      "next": "Volgende pagina",
+      "pageLabel": "Ga naar pagina {page}"
+    }
+  },
+  "stores": {
+    "loading": "Laden…",
+    "error": "Er is iets misgegaan bij het laden van de winkels.",
+    "retry": "Opnieuw proberen"
+  }
+}
