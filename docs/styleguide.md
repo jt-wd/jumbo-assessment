@@ -25,6 +25,7 @@ Small visual foundation for the app, derived from the Kompas design tokens used 
 | `--color-bg`            | `#ffffff` | Page background.                     |
 | `--color-bg-support`    | `#f1f1f1` | Cards, thumbnails, subtle sections.  |
 | `--color-bg-highlight`  | `#fff9e5` | Highlighted rows and selections.     |
+| `--color-bg-footer`     | `#232323` | Footer background (dark).             |
 | `--color-border`        | `#e3e3e3` | Dividers and input borders.          |
 | `--color-focus`         | `#0a4fff` | Focus ring.                          |
 | `--color-positive`      | `#00812d` | Success and availability.            |

@@ -71,6 +71,23 @@ npm run test:e2e
 - Test files live in `e2e/` (currently `e2e/home.spec.ts`).
 - On failure, Playwright writes traces to `test-results/` and reports to `playwright-report/` (both git-ignored). Run `npx playwright show-report` to view the HTML report.
 
+## Docker
+
+Run the production build in a container with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+The app is then available on `http://localhost:3000`. Stop it with `Ctrl+C` (or `docker compose down` to stop and remove the container).
+
+Alternatively, build and run the image directly:
+
+```bash
+docker build -t jumbo-assessment .
+docker run --rm -p 3000:3000 jumbo-assessment
+```
+
 ## Production
 
 Build the application for production:

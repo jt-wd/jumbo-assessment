@@ -1,0 +1,34 @@
+# dependencies and build output (recreated inside the image)
+node_modules
+.nuxt
+.output
+.nitro
+.cache
+.data
+dist
+
+# git and local env
+.git
+.gitignore
+.env
+.env.*
+
+# tests and tooling output
+e2e
+test-results
+playwright-report
+blob-report
+playwright/.cache
+
+# docker files
+Dockerfile
+.dockerignore
+compose.yaml
+
+# docs and editor/OS files
+docs
+.idea
+.fleet
+.vscode
+.DS_Store
+*.log
