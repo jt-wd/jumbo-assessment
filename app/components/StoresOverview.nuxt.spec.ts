@@ -348,7 +348,7 @@ describe('StoresOverview', () => {
     })
   })
 
-  it('clamps an out-of-range high page to the last valid page and corrects the URL', async () => {
+  it('corrects an out-of-range URL without refetching the last page', async () => {
     const requests: Array<Record<string, unknown>> = []
     mockStoresEndpoint(storesHandler(requests))
 
@@ -360,7 +360,9 @@ describe('StoresOverview', () => {
     await vi.waitFor(() => {
       expect(wrapper.find('.overview-list__page-button--active').text()).toBe('135')
     })
-    expect(requests.some(request => request.page === '135')).toBe(true)
+    await flushPromises()
+    expect(requests).toEqual([{ page: '999', perPage: '6' }])
+    expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 805')
   })
 
   it('keeps the search field visible during loading and error states', async () => {

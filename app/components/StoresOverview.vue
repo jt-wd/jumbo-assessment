@@ -30,6 +30,8 @@ let pendingNavigations = 0
 let latestSearchSyncTarget: string | undefined
 
 const { data, error, status, refresh } = useFetch('/api/stores', {
+  key: 'stores-overview',
+  watch: false,
   query: computed(() => ({
     page: requestedPage.value,
     perPage: PER_PAGE,
@@ -258,48 +260,35 @@ function handleClearSearch() {
   void nextTick(() => searchField.value?.focusInput())
 }
 
-watch(requestedPage, (nextPage, previousPage) => {
-  if (previousPage === undefined || nextPage === previousPage) {
-    return
-  }
-
+watch([requestedPage, requestedQuery], ([nextPage, nextQuery], [previousPage, previousQuery]) => {
   const maxPage = lastPage.value
-  if (maxPage !== null && (previousPage > maxPage || nextPage > maxPage)) {
+  // The API already returned this slice; only the URL changed.
+  const isCorrectionToLoadedPage = status.value === 'success'
+    && nextQuery === previousQuery
+    && maxPage !== null
+    && previousPage > maxPage
+    && nextPage === storesResponse.value?.page
+
+  if (isCorrectionToLoadedPage) {
     return
   }
 
-  scrollToOverview()
+  void refresh()
+
+  if (nextPage !== previousPage && (maxPage === null || (previousPage <= maxPage && nextPage <= maxPage))) {
+    scrollToOverview()
+  }
 })
 
-function handlePageChange(nextPage: number) {
-  if (!Number.isFinite(nextPage)) {
-    return
-  }
-
-  const normalizedPage = Math.max(1, Math.floor(nextPage))
-  const currentRequestedPage = requestedPage.value
-  if (normalizedPage === currentRequestedPage) {
-    return
-  }
-
-  const maxPage = lastPage.value
-  const isCorrection = maxPage !== null
-    && (currentRequestedPage > maxPage || normalizedPage > maxPage)
-  const targetPage = maxPage === null ? normalizedPage : Math.min(normalizedPage, maxPage)
-
-  if (targetPage === currentRequestedPage) {
-    return
-  }
-
-  syncUrl(targetPage, isCorrection ? 'replace' : 'push')
-}
-
-const overviewPage = computed({
-  get: () => requestedPage.value,
-  set: (nextPage: number) => {
-    handlePageChange(nextPage)
+watch(
+  [storesResponse, status],
+  ([response, fetchStatus]) => {
+    if (response && fetchStatus === 'success' && response.page !== requestedPage.value) {
+      syncUrl(response.page, 'replace')
+    }
   },
-})
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -339,13 +328,14 @@ const overviewPage = computed({
 
     <OverviewList
       v-else-if="storesResponse"
-      v-model:page="overviewPage"
+      :page="storesResponse.page"
       :items="storesResponse.items"
       :total="storesResponse.total"
       :per-page="storesResponse.perPage"
       :item-component="StoreCard"
       item-key="storeId"
       :loading="isLoading"
+      @update:page="syncUrl($event, 'push')"
     >
       <template #empty>
         <template v-if="requestedQuery">
