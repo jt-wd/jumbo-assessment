@@ -1,10 +1,15 @@
 # Jumbo Assessment
 
-A [Nuxt 4](https://nuxt.com) application. This project uses npm.
+A [Nuxt 4](https://nuxt.com) store finder with server-side search, autocomplete, pagination and live opening hours. The header switches between Dutch (default) and English. The `i18n_locale` cookie remembers the selection for a year.
+
+The server validates [790 store records](data/jumbo-store-data.json) when it loads the dataset. The homepage shows six stores per page (132 pages before filtering). Search and pagination are shareable through the URL, for example `/?q=Eindhoven&page=2`.
+
+- `GET /api/stores?q=Eindhoven&page=1&perPage=6` filters before pagination. The API defaults to 10 results per page if `perPage` is omitted.
+- `GET /api/stores/suggestions?q=Ein` returns up to five suggestions for queries of at least three characters.
 
 ## Prerequisites
 
-- Node.js `^22.21.0` or `^24.11.0` or `>=26.0.0` (Nuxt 4.7 requires this; older 22.x versions work but emit a warning)
+- Node.js `^22.22.3` or `^24.15.0` or `>=26.0.0` (required by the locked Nuxt 4.7.1 release)
 
 ## Setup
 
@@ -49,10 +54,10 @@ Unit and component tests use [Vitest](https://vitest.dev) with [`@nuxt/test-util
 npm run test:unit
 ```
 
-Tests are co-located with the code inside `app/`:
+Vitest runs two projects:
 
-- `*.unit.spec.ts` — plain unit tests (Node environment)
-- `*.nuxt.spec.ts` — component tests in the Nuxt environment (e.g. `mountSuspended`), e.g. `app/app.nuxt.spec.ts`
+- `*.unit.spec.ts` or `*.unit.test.ts` — Node tests under `app/`, `server/` and `shared/`.
+- `*.nuxt.spec.ts` or `*.nuxt.test.ts` — Nuxt component tests under `app/`, using helpers such as `mountSuspended`.
 
 ## End-to-End Tests
 
@@ -68,7 +73,7 @@ Then run the tests:
 npm run test:e2e
 ```
 
-- Test files live in `e2e/` (currently `e2e/home.spec.ts`).
+- [Playwright tests](e2e/) cover homepage pagination, store search and language switching in Chromium.
 - On failure, Playwright writes traces to `test-results/` and reports to `playwright-report/` (both git-ignored). Run `npx playwright show-report` to view the HTML report.
 
 ## Docker
@@ -116,4 +121,6 @@ Re-check these on each Nuxt upgrade and drop them once upstream widens its depen
 
 ## Project Docs
 
-- `docs/agents/` — conventions consumed by engineering skills (issue tracker, triage labels, domain docs). See `AGENTS.md`.
+- [Paginated overview](docs/tickets/overview-component.md), [store cards](docs/tickets/store-card.md) and [store search](docs/tickets/store-search.md) — implemented features and API contracts.
+- [Style guide](docs/styleguide.md) — design tokens and usage.
+- [Agent conventions](docs/agents/) — issue tracker, triage labels and domain docs. See [AGENTS.md](AGENTS.md).

@@ -2,11 +2,11 @@
 
 **Status:** Implemented
 
-Add search to the stores overview so users can filter the store list, with an autocomplete suggestion list. This document is the agreed design from the grilling session.
+The store search field filters the paginated overview and offers autocomplete suggestions.
 
 ## Goal
 
-- A dedicated search field inside `StoresOverview`, above the list. The header grocery search bar stays untouched.
+- A dedicated search field inside `StoresOverview`, above the list.
 - Filter the server-paginated stores overview by a query string.
 - Offer autocomplete suggestions while typing, with keyboard and screen-reader support.
 - Keep the dataset server-side; never ship it to the client.
@@ -14,7 +14,7 @@ Add search to the stores overview so users can filter the store list, with an au
 ## Scope
 
 - Searchable store fields: `name`, `location.address.street`, `postalCode`, `city` (not `storeId`).
-- Server-side filtering over the 806-store dataset, before pagination.
+- Server-side filtering over the 790-store dataset, before pagination.
 - Dedicated suggestions endpoint for autocomplete.
 - URL-synced query (`?q=`), query-aware empty state, and clear-search affordances.
 - All visible and accessible strings in both `app/i18n/locales/nl.json` and `app/i18n/locales/en.json`.
@@ -35,12 +35,12 @@ No env/runtimeConfig plumbing for now.
 
 ## Query normalization and matching
 
-New pure, unit-tested utility module `shared/utils/storeSearch.ts`:
+`shared/utils/storeSearch.ts` implements the following rules:
 
 - **Normalize query**: trim leading/trailing whitespace, collapse internal whitespace runs to a single space, cap at `maxQueryLength`, lowercase and strip diacritics for matching. The original typed casing is preserved for display.
 - **Matching**: split the normalized query into whitespace-separated tokens. Every token must match as a substring of at least one searchable field (AND across tokens, OR across fields). No fuzzy/typo tolerance.
 - **Overview results**: dataset order is preserved (no relevance re-ranking), so pagination stays stable.
-- **Suggestion ranking**: prefix matches on store `name` first, then other `name` matches, then address-only matches; dataset order within each tier; capped at `maxSuggestions`.
+- **Suggestion ranking**: names starting with the full query come first, followed by names containing all tokens in any order, then matches requiring one or more address fields. Each tier preserves dataset order. The combined list is capped at `maxSuggestions`.
 
 ## Server API
 
@@ -78,8 +78,8 @@ Address fields are optional.
 
 ### Validation
 
-- Extend `shared/schemas/stores.ts` with `storeSuggestionsResponseSchema` (and inferred types) for the suggestions response.
-- `StoresOverview` validates the suggestions response with zod like the stores response; an invalid suggestions payload is handled as a failed suggestions request.
+- `shared/schemas/stores.ts` defines `storeSuggestionsResponseSchema` and the inferred response types.
+- `StoresOverview` validates suggestions with Zod. A failed request or invalid payload clears the suggestions and hides the dropdown. The store list remains usable.
 
 ## `StoresOverview` behavior
 
@@ -101,12 +101,12 @@ Address fields are optional.
 
 ## Autocomplete UX
 
-- New search component (e.g. `app/components/StoreSearch.vue`) implementing the WAI-ARIA combobox pattern:
+- `app/components/StoreSearch.vue` implements the WAI-ARIA combobox pattern:
   - text input with accessible label, `aria-expanded`, `aria-controls`, `aria-activedescendant`;
   - ArrowUp/ArrowDown move the active suggestion, Enter selects, Escape closes, click-outside closes.
 - Suggestions show store name and address.
 - Selecting a suggestion sets the store's exact `name` as the query, closes the dropdown, and filters the overview.
-- Duplicate store names (12 of 806 stores share a name with another store): selecting either suggestion filters to the exact name, showing all stores sharing it. Address disambiguates them in the suggestion list.
+- Six records share a name across three pairs: Sliedrecht Populierenhof, Roosendaal Lindenburg and Dokkum Hantumerweg. Selection applies the usual token search to the full name, so both records can appear. The Sliedrecht pair also shares an address.
 - When the query meets the minimum length but no stores match, the dropdown shows a single non-selectable "Geen winkels gevonden" / "No matching stores" status row, announced via the combobox popup.
 - Clear button inside the field.
 
@@ -125,7 +125,7 @@ Address fields are optional.
 | `server/utils/paginate.ts` | Keep generic pagination; filtering happens before pagination. |
 | `server/utils/storeDataset.ts` | Validated stores dataset shared by both endpoints. |
 | `server/api/stores.get.ts` | Apply optional `q` filter. |
-| `server/api/stores/suggestions.get.ts` | New suggestions endpoint. |
+| `server/api/stores/suggestions.get.ts` | Returns ranked suggestions for `q`. |
 | `app/components/StoreSearch.vue` | Search field + ARIA combobox autocomplete. |
 | `app/components/StoresOverview.vue` | Query state, URL sync, fetching/filtering, empty state, clear. |
 | `app/i18n/locales/nl.json`, `en.json` | Search/autocomplete/empty-state strings. |
@@ -136,8 +136,7 @@ Address fields are optional.
   - query normalization (trim, collapse whitespace, diacritics, casing, capping);
   - token matching across name, street, postal code, city;
   - suggestion ranking tiers and `maxSuggestions` cap;
-  - filtering before pagination, `total` = filtered count;
-  - suggestions endpoint: missing/blank/short/repeated `q`, ordering;
+  - suggestion helper: missing/blank/short/repeated `q`, ordering and address mapping;
   - schemas accept valid payloads and reject malformed ones.
 - **Component**:
   - `StoresOverview`: search field visibility in loading/error/empty states, debounced filtering, `?q=` sync + normalization, page reset on query change, query-aware empty state escaping, clear behavior.
@@ -147,7 +146,6 @@ Address fields are optional.
 
 ## Out of scope
 
-- Wiring the header grocery search bar to store search.
 - Fuzzy/typo-tolerant matching, multi-query/complex ranking.
 - Result-count display and matched-text highlighting in store cards.
 - Env/runtimeConfig plumbing for the search configuration.

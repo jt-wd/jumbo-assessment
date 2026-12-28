@@ -20,17 +20,17 @@ The homepage demonstrates the component via a stores overview backed by `data/ju
 | File | Responsibility |
 | --- | --- |
 | `app/components/OverviewList.vue` | Reusable generic overview component: pagination, page window, empty/loading state presentation, item rendering. No HTTP, no zod, no store-specific knowledge. |
-| `app/components/StoreCard.vue` | Store item renderer. Receives `{ item, index }` and renders the store name, address, website link, and current open status (see `docs/tickets/store-card.md`). |
+| `app/components/StoreCard.vue` | Renders the store name, address, website and map links, and live opening status. See [store cards](store-card.md). |
+| `app/components/StoreSearch.vue` | Search field and autocomplete list. See [store search](store-search.md). |
 | `app/composables/useStoreClock.ts` | Shared reactive clock for live store open/closed status, seeded from SSR state and refreshed at minute boundaries. |
 | `app/components/StoresOverview.vue` | Demo consumer. Fetches `/api/stores`, validates the response with zod, owns URL sync and loading/error/retry state, renders `OverviewList` with `StoreCard`. |
-| `app/pages/index.vue` | Replaces `NuxtWelcome` with `<StoresOverview />`. |
+| `app/pages/index.vue` | Renders `<StoresOverview />` and sets the localized page title. |
 | `shared/schemas/stores.ts` | Shared zod schemas and inferred types for a store and the paginated stores response. Loose objects preserve every raw field. |
 | `server/utils/paginate.ts` | Generic query normalization and dataset slicing helper producing the response contract. |
 | `server/utils/storeDataset.ts` | Validates the dataset against the shared schema once at module load and exports it to API routes. |
 | `server/api/stores.get.ts` | `GET /api/stores?page=&perPage=&q=` endpoint. Applies the optional search filter, then returns a paginated slice. |
-| `app/i18n/locales/nl.json` | All visible and accessible UI strings in Dutch, loaded via `@nuxtjs/i18n`. |
-
-`zod` is added to `dependencies`.
+| `server/api/stores/suggestions.get.ts` | `GET /api/stores/suggestions?q=` returns ranked autocomplete suggestions. |
+| `app/i18n/locales/{nl,en}.json` | Dutch and English UI strings loaded via `@nuxtjs/i18n`. |
 
 ## `OverviewList.vue`
 
@@ -43,14 +43,15 @@ Generic SFC: `<script setup lang="ts" generic="T">`.
 | `items` | `T[]` | required | Current page slice of items (already paginated by the consumer/API). |
 | `perPage` | `number` | `10` | Floored and clamped to `1 … max(1, min(100, total))` (upper bound is the sanitized `total`, capped at 100). |
 | `itemComponent` | `Component` | required | A stateful or functional component. Rendered once per item with `item` and `index` props. |
+| `itemKey` | Property name or key function | index | A property or `(item, index)` callback supplies a string or number key. The store overview uses `storeId`. |
 | `page` (`v-model:page`) | `number` | `1` | Current 1-based page. Floored to an integer ≥1 and clamped to `totalPages`. Emits `update:page` when corrected. |
 | `total` | `number` | required | Total number of items across all pages. `OverviewList` never slices `items`; it only computes page count and navigation from `total`. |
 | `loading` | `boolean` | `false` | Sets `aria-busy` on the list region and disables pagination controls while a page is being fetched. |
-| `#empty` slot | slot | fallback text | Rendered instead of items when there are no results. Fallback is the Dutch message "Geen resultaten gevonden". |
+| `#empty` slot | slot | `overview.empty` | The store overview adds the active query and a clear button for empty searches. |
 
 ### Rendering
 
-- Root list is a semantic `<ul>` / `<li>` with only a minimal reset (no bullets/margins) and vertical spacing using styleguide spacing tokens. Item content styling belongs to the item renderer.
+- A wrapper reports `aria-busy` and contains the empty state or a semantic `<ul>` / `<li>` list, followed by pagination. Item styling belongs to the renderer.
 - Each item is rendered via `<component :is="itemComponent" :item="item" :index="index" />`.
 - Pagination controls are styled with the Jumbo styleguide tokens (yellow active page, bordered buttons, focus ring, accessible disabled states). Only the controls are styled; the list itself stays layout-neutral.
 
@@ -64,7 +65,7 @@ Generic SFC: `<script setup lang="ts" generic="T">`.
   - `1 … 4 5 6 … 10`
   - `1 2 … 8 9 10`
 - Previous and Next buttons are disabled on the first/last page respectively and while `loading` is true.
-- Page buttons carry `aria-current="page"` when active. Prev/Next are icon buttons with accessible labels from `nl.json`. The pager is wrapped in `<nav>` with an accessible label from `nl.json`.
+- Page buttons carry `aria-current="page"` when active. The `<nav>` and its buttons use localized accessible labels.
 
 ### Empty state
 
@@ -84,23 +85,22 @@ Lightweight, dependency-free sanitization so bad props never crash the component
 
 ## i18n
 
-- Every user-visible and accessible string lives in `app/i18n/locales/nl.json` (keys grouped by purpose, e.g. `overview.pagination.previous`, `overview.pagination.next`, `overview.pagination.navLabel`, `overview.empty`, `stores.loading`, `stores.error`, `stores.retry`).
-- The file layout follows `@nuxtjs/i18n` conventions (`app/i18n/locales/nl.json`, `restructureDir: 'app/i18n'`, `langDir: 'locales'`).
-- Strings are read through `useI18n()` / `t()` from `@nuxtjs/i18n` with `defaultLocale: 'nl'`, `strategy: 'no_prefix'`, and browser-language detection disabled for the single-locale setup.
-- Message keys are grouped by purpose: `header.*`, `home.*`, `overview.pagination.*`, `overview.empty`, `stores.*`, `error.*`.
+- Components use `useI18n()` and `t()` with `nl.json` and `en.json` under `app/i18n/locales/`. Examples below use Dutch.
+- `nuxt.config.ts` defaults to Dutch, disables browser-language detection and uses `no_prefix`, so switching languages preserves the URL.
+- `AppHeader.vue` stores the selection in `i18n_locale`. `app/plugins/locale-preference.ts` restores supported values, and `app/app.vue` sets the document language.
 
 ## Server API
 
 ### Contract
 
-`GET /api/stores?page=&perPage=`
+`GET /api/stores?page=1&perPage=6` accepts an optional `q` search query.
 
-Response body:
+Example unfiltered response (six store objects omitted from `items` for brevity):
 
 ```json
 {
   "items": [],
-  "total": 806,
+  "total": 790,
   "page": 1,
   "perPage": 6
 }
@@ -118,9 +118,8 @@ Generic over any dataset. Given the event and a dataset array:
 
 ### `server/api/stores.get.ts`
 
-- Imports `data/jumbo-store-data.json` server-side only; Nitro bundles it into the server build so it works in production/Docker without extra file copying. The dataset is never shipped to the client except for the returned page slice.
-- Validates the imported `stores` array against the shared store schema once at module load. An invalid dataset raises a server error (500) so a broken contract fails loudly.
-- Slices the stores array with `paginate`.
+- Both routes use `server/utils/storeDataset.ts`, which imports `data/jumbo-store-data.json` and validates it once at module load. Invalid data raises a server error (500). Nitro bundles the JSON into the server build.
+- `filterStores` applies `q` before `paginate` calculates the filtered total and returns the requested slice.
 
 ## Validation
 
@@ -139,7 +138,7 @@ Validation runs in two places:
 
 ## `StoresOverview.vue`
 
-- Fetches `/api/stores` with `useFetch`, passing reactive `page` and `perPage: 6`.
+- Fetches `/api/stores` with `useFetch`, passing reactive `page`, optional `q` and `perPage: 6`. Unfiltered page 132 contains four stores.
 - Validates the response with `storesResponseSchema`; a validation failure is handled like a failed request.
 - Passes `items`, `total`, `perPage`, `loading`, `v-model:page`, `itemComponent: StoreCard`, and the `#empty` slot to `OverviewList`.
 - Syncs the current page with the URL through `v-model:page` as described below.
@@ -181,12 +180,10 @@ Validation runs in two places:
   - `StoreCard`: name, address formatting and missing fields, website link visibility, open/closed/unknown statuses, next-opening copy, and live status updates. See `docs/tickets/store-card.md`.
   - `StoresOverview`/consumer: validates response, renders `perPage` skeleton placeholder cards on initial load, error state with retry, URL sync behavior (including invalid/out-of-range values).
 - **E2E**:
-  - Homepage initial page (6 of 806 stores), next/prev/numbered navigation, `?page=2` deep link, invalid or out-of-range URL correction.
-  - Existing homepage assertions that expect the Nuxt welcome page are updated.
+  - Homepage initial page (6 of 790 stores), next/prev/numbered navigation, `?page=2` deep link, invalid or out-of-range URL correction.
+  - Search, autocomplete and language switching are covered in `e2e/store-search.spec.ts` and `e2e/language-switch.spec.ts`.
 
 ## Out of scope (for later sessions)
 
 - Full store-card design (weekly opening hours, location type, facilities, etc.) — the first iteration of the store card is implemented per `docs/tickets/store-card.md`.
-- Additional endpoints/resources beyond `/api/stores`; the shared paginate helper and contract are ready for them.
-- Multi-language UI switching; all strings are externalized so `@nuxtjs/i18n` can be added later.
-- Search, sort, and filtering on the API.
+- Sorting and filters beyond the text search described in [store search](store-search.md).

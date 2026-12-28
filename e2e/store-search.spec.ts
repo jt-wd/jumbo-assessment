@@ -30,7 +30,7 @@ test.describe('store search', () => {
     await expect(page).toHaveURL('/')
     await expect(search).toHaveValue('')
     await expect(cards).toHaveCount(6)
-    await expect(pagination.getByRole('button', { name: 'Ga naar pagina 135' })).toBeVisible()
+    await expect(pagination.getByRole('button', { name: 'Ga naar pagina 132' })).toBeVisible()
   })
 
   test('shows autocomplete suggestions from three characters and applies a selection', async ({ page, goto }) => {

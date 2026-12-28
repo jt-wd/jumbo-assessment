@@ -60,6 +60,6 @@ Headlines use weight 400 by default, with `<strong>` inside them at weight 900. 
 
 ## Spacing and shape
 
-- Spacing follows a 4px base: `--space-1` (4px) through `--space-12` (48px).
+- Spacing follows a 4px base. Available `--space-` suffixes are `1`, `2`, `3`, `4`, `6`, `8` and `12`.
 - Cards use `--radius-card` (8px); buttons and pills use `--radius-pill` (200px).
-- Buttons have a minimum height of 48px and use 18px / weight 700 text.
+- `--size-touch-target` is 48px. Retry and clear-search action buttons use 18px bold text; pagination buttons use 16px bold text.
