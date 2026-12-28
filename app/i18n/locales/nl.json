@@ -2,7 +2,13 @@
   "header": {
     "logoLabel": "Jumbo logo, ga naar de homepage",
     "searchLabel": "Welke boodschappen zoek je?",
-    "searchPlaceholder": "Welke boodschappen zoek je?"
+    "searchPlaceholder": "Welke boodschappen zoek je?",
+    "language": {
+      "label": "Huidige keuze: {language}. Kies tussen Nederlands en Engels",
+      "menuLabel": "Taal kiezen",
+      "nl": "Nederlands",
+      "en": "Engels"
+    }
   },
   "home": {
     "title": "Jumbo winkels"

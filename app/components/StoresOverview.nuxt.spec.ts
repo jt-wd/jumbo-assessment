@@ -247,6 +247,38 @@ describe('StoresOverview', () => {
     })
   })
 
+  it('scrolls the overview into view below the sticky header', async () => {
+    mockStoresEndpoint(storesHandler())
+    const wrapper = await mountOverview('/')
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.item-card')).toHaveLength(6)
+    })
+
+    const header = document.createElement('header')
+    header.className = 'app-header'
+    Object.defineProperty(header, 'getBoundingClientRect', {
+      value: () => ({ height: 100 }),
+    })
+    document.body.appendChild(header)
+
+    try {
+      const section = wrapper.find('.stores-overview').element as HTMLElement
+      const scrollIntoView = vi.fn()
+      section.scrollIntoView = scrollIntoView
+
+      await wrapper.findAll('.overview-list__nav-button')[1]!.trigger('click')
+      await flushPromises()
+
+      await vi.waitFor(() => {
+        expect(scrollIntoView).toHaveBeenCalled()
+      })
+      expect(section.style.scrollMarginTop).toBe('calc(var(--space-8) + 100px)')
+    }
+    finally {
+      header.remove()
+    }
+  })
+
   it('deep-links to a page from the URL and follows external route changes', async () => {
     const requests: Array<Record<string, unknown>> = []
     mockStoresEndpoint(storesHandler(requests))

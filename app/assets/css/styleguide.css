@@ -67,6 +67,10 @@
   /* Shape */
   --radius-card: 8px;
   --radius-pill: 200px;
+
+  /* Sizes */
+  --size-touch-target: 48px;
+  --size-search-bar: 44px;
 }
 
 html {

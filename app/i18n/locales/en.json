@@ -1,0 +1,53 @@
+{
+  "header": {
+    "logoLabel": "Jumbo logo, go to the homepage",
+    "searchLabel": "Which groceries are you looking for?",
+    "searchPlaceholder": "Which groceries are you looking for?",
+    "language": {
+      "label": "Current selection: {language}. Choose between Dutch and English",
+      "menuLabel": "Choose language",
+      "nl": "Dutch",
+      "en": "English"
+    }
+  },
+  "home": {
+    "title": "Jumbo stores"
+  },
+  "overview": {
+    "empty": "No results found",
+    "pagination": {
+      "navLabel": "Pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageLabel": "Go to page {page}"
+    }
+  },
+  "stores": {
+    "loading": "Loading…",
+    "error": "Something went wrong while loading the stores.",
+    "retry": "Try again"
+  },
+  "storeCard": {
+    "statusOpen": "Open now",
+    "statusClosed": "Closed now",
+    "statusUnknown": "Opening hours unknown",
+    "opensToday": "Opens today at {time}",
+    "opensTomorrow": "Opens tomorrow at {time}",
+    "opensLater": "Opens {weekday} at {time}",
+    "website": "Visit website",
+    "weekdays": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    }
+  },
+  "error": {
+    "title": "Something went wrong",
+    "description": "The page could not be loaded.",
+    "backHome": "Back to the homepage"
+  }
+}

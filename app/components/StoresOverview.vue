@@ -46,6 +46,10 @@ function scrollToOverview() {
     return
   }
 
+  const stickyHeader = document.querySelector<HTMLElement>('.app-header')
+  const stickyHeaderHeight = stickyHeader?.getBoundingClientRect().height ?? 0
+  section.style.scrollMarginTop = `calc(var(--space-8) + ${stickyHeaderHeight}px)`
+
   const prefersReducedMotion = typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

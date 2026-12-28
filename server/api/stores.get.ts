@@ -1,6 +1,5 @@
-import { createError, defineEventHandler } from 'h3'
 import { z } from 'zod'
-import storeData from '../../data/jumbo-store-data.json'
+import storeData from '~~/data/jumbo-store-data.json'
 import { storeSchema } from '#shared/schemas/stores'
 import { paginate } from '../utils/paginate'
 

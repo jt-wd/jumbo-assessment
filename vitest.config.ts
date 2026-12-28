@@ -13,7 +13,6 @@ export default defineConfig({
             'shared/**/*.unit.{test,spec}.ts',
           ],
           environment: 'node',
-          passWithNoTests: true,
         },
       },
       await defineVitestProject({
