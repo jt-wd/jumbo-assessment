@@ -1,8 +1,6 @@
 {
   "header": {
     "logoLabel": "Jumbo logo, go to the homepage",
-    "searchLabel": "Which groceries are you looking for?",
-    "searchPlaceholder": "Which groceries are you looking for?",
     "language": {
       "label": "Current selection: {language}. Choose between Dutch and English",
       "menuLabel": "Choose language",
@@ -44,6 +42,7 @@
     "opensTomorrow": "Opens tomorrow at {time}",
     "opensLater": "Opens {weekday} at {time}",
     "website": "Visit website",
+    "map": "View on map",
     "weekdays": {
       "monday": "Monday",
       "tuesday": "Tuesday",

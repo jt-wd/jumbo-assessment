@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Replace the placeholder JSON renderer used on the homepage stores overview with a real store card (`StoreCard.vue`). Each store card shows the store name, its address, a link to the store's website, and whether the store is currently open. When the store is closed, it shows when the store opens next (for example, "Morgen om 09:00" rendered as "Opent morgen om 09:00").
+Replace the placeholder JSON renderer used on the homepage stores overview with a real store card (`StoreCard.vue`). Each store card shows the store name, its address, a link to the store's website, a link to the store's location on a map, and whether the store is currently open. When the store is closed, it shows when the store opens next (for example, "Morgen om 09:00" rendered as "Opent morgen om 09:00").
 
 ## Scope
 
@@ -41,7 +41,9 @@ Stacked card styled with the existing Jumbo tokens (white surface, `--color-bord
    - Ignore `state` and `countryCode`.
    - Omit any line whose parts are all missing.
 3. **Status / next opening** — see "Opening hours".
-4. **Website link** — external link to `websiteURL`, label "Bezoek website", opens in a new tab with `target="_blank"` and `rel="noopener noreferrer"`. Hidden entirely when `websiteURL` is missing (3 stores) or is not an `http(s)` URL.
+4. **Links** — external links, each opening in a new tab with `target="_blank"` and `rel="noopener noreferrer"`:
+   - **Website link** — to `websiteURL`, label "Bezoek website". Hidden entirely when `websiteURL` is missing (3 stores) or is not an `http(s)` URL.
+   - **Map link** — to a Google Maps search URL for `location.latitude`/`location.longitude` (built by `shared/utils/mapLink.ts`), label "Bekijk op kaart". Hidden when either coordinate is missing, non-finite, or out of range (`latitude` -90…90, `longitude` -180…180).
 
 ### Opening hours
 
@@ -114,5 +116,6 @@ All strings read through `useI18n()` / `t()`.
 
 - Full weekly opening-hours display per card.
 - Highlighting today's hours, holiday schedules, or closed exceptions.
-- Additional store fields (facilities, commerce channels, distance, map).
+- Additional store fields (facilities, commerce channels, distance).
+- Embedded or interactive maps (the map link opens an external map instead).
 - Changes to `OverviewList`, the `/api/stores` contract, or the shared store schema.

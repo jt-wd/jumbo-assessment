@@ -23,6 +23,8 @@ function createStore(overrides: Partial<Store> = {}): Store {
     complexNumber: 33079,
     websiteURL: 'https://www.jumbo.com/winkel/eindhoven/jumbo-eindhoven-nederlandplein',
     location: {
+      latitude: 51.479272,
+      longitude: 5.46338,
       address: {
         street: 'Nederlandplein',
         houseNumber: '103',
@@ -80,6 +82,12 @@ describe('StoreCard', () => {
     expect(link.attributes('href')).toBe('https://www.jumbo.com/winkel/eindhoven/jumbo-eindhoven-nederlandplein')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
+
+    const mapLink = wrapper.find('.item-card__map')
+    expect(mapLink.text()).toBe('Bekijk op kaart')
+    expect(mapLink.attributes('href')).toBe('https://www.google.com/maps/search/?api=1&query=51.479272,5.46338')
+    expect(mapLink.attributes('target')).toBe('_blank')
+    expect(mapLink.attributes('rel')).toBe('noopener noreferrer')
     expect(wrapper.find('.item-card__next-opening').exists()).toBe(false)
   })
 
@@ -116,6 +124,29 @@ describe('StoreCard', () => {
 
     const ftpWebsite = await mountCard(createStore({ websiteURL: 'ftp://example.com/store' }))
     expect(ftpWebsite.find('.item-card__website').exists()).toBe(false)
+  })
+
+  it('hides the map link when coordinates are missing or invalid', async () => {
+    useServerTime('2026-01-05T07:30:00Z')
+
+    const withoutCoordinates = await mountCard(createStore({
+      location: {
+        address: { street: 'Nederlandplein', houseNumber: '103' },
+      },
+    }))
+    expect(withoutCoordinates.find('.item-card__map').exists()).toBe(false)
+
+    const withInvalidCoordinates = await mountCard(createStore({
+      location: {
+        latitude: 95,
+        longitude: 5.46338,
+        address: { street: 'Nederlandplein', houseNumber: '103' },
+      },
+    }))
+    expect(withInvalidCoordinates.find('.item-card__map').exists()).toBe(false)
+
+    const withoutLocation = await mountCard(createStore({ location: undefined }))
+    expect(withoutLocation.find('.item-card__map').exists()).toBe(false)
   })
 
   it('shows the next opening later today when the store opens later', async () => {

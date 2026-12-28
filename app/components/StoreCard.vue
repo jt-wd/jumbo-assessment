@@ -2,6 +2,7 @@
 import type { Store } from '#shared/schemas/stores'
 import type { NextOpening } from '#shared/utils/openingHours'
 import { resolveStoreOpeningStatus } from '#shared/utils/openingHours'
+import { buildStoreMapUrl } from '#shared/utils/mapLink'
 import { formatStoreAddressLines } from '#shared/utils/storeAddress'
 
 const props = defineProps<{
@@ -50,6 +51,8 @@ const websiteUrl = computed(() => {
     return null
   }
 })
+
+const mapUrl = computed(() => buildStoreMapUrl(props.item.location))
 
 function weekdayLabel(weekday: NextOpening['weekday']): string {
   return t(`storeCard.weekdays.${weekday}`)
@@ -101,15 +104,26 @@ const nextOpeningText = computed(() => {
       {{ nextOpeningText }}
     </p>
 
-    <a
-      v-if="websiteUrl"
-      class="item-card__website"
-      :href="websiteUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {{ t('storeCard.website') }}
-    </a>
+    <div v-if="websiteUrl || mapUrl" class="item-card__links">
+      <a
+        v-if="websiteUrl"
+        class="item-card__link item-card__website"
+        :href="websiteUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ t('storeCard.website') }}
+      </a>
+      <a
+        v-if="mapUrl"
+        class="item-card__link item-card__map"
+        :href="mapUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ t('storeCard.map') }}
+      </a>
+    </div>
   </article>
 </template>
 
@@ -176,18 +190,23 @@ const nextOpeningText = computed(() => {
   color: var(--color-text);
 }
 
-.item-card__website {
-  align-self: flex-start;
+.item-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.item-card__link {
   color: var(--color-text);
   font-weight: var(--font-weight-bold);
   text-underline-offset: 2px;
 }
 
-.item-card__website:hover {
+.item-card__link:hover {
   color: var(--color-text-support);
 }
 
-.item-card__website:focus-visible {
+.item-card__link:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

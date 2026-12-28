@@ -1,8 +1,6 @@
 {
   "header": {
     "logoLabel": "Jumbo logo, ga naar de homepage",
-    "searchLabel": "Welke boodschappen zoek je?",
-    "searchPlaceholder": "Welke boodschappen zoek je?",
     "language": {
       "label": "Huidige keuze: {language}. Kies tussen Nederlands en Engels",
       "menuLabel": "Taal kiezen",
@@ -44,6 +42,7 @@
     "opensTomorrow": "Opent morgen om {time}",
     "opensLater": "Opent {weekday} om {time}",
     "website": "Bezoek website",
+    "map": "Bekijk op kaart",
     "weekdays": {
       "monday": "maandag",
       "tuesday": "dinsdag",

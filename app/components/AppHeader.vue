@@ -2,10 +2,10 @@
 import { LOCALE_COOKIE_KEY } from '~/utils/locale'
 
 const { t, locale, locales, setLocale } = useI18n()
-const searchQuery = ref('')
 const isLanguageMenuOpen = ref(false)
 const languageSelect = ref<HTMLElement | null>(null)
 const languageToggle = ref<HTMLButtonElement | null>(null)
+const languageMenu = ref<HTMLUListElement | null>(null)
 const localeCookie = useCookie<string | null>(LOCALE_COOKIE_KEY, {
   maxAge: 60 * 60 * 24 * 365,
   sameSite: 'lax',
@@ -28,8 +28,23 @@ function closeLanguageMenu(restoreFocus = false) {
   }
 }
 
+async function handleToggleKeydown(event: KeyboardEvent) {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+    return
+  }
+
+  event.preventDefault()
+  isLanguageMenuOpen.value = true
+  await nextTick()
+  const options = languageMenu.value?.querySelectorAll('button')
+  if (isLanguageMenuOpen.value && options) {
+    const index = event.key === 'ArrowDown' ? 0 : options.length - 1
+    options[index]?.focus()
+  }
+}
+
 async function selectLocale(code: typeof locale.value) {
-  closeLanguageMenu()
+  closeLanguageMenu(true)
   if (code === locale.value) {
     return
   }
@@ -38,31 +53,58 @@ async function selectLocale(code: typeof locale.value) {
   localeCookie.value = code
 }
 
-function handleDocumentClick(event: MouseEvent) {
-  if (!isLanguageMenuOpen.value) {
+function handleMenuKeydown(event: KeyboardEvent) {
+  const options = Array.from(languageMenu.value?.querySelectorAll('button') ?? [])
+  const currentIndex = options.findIndex(option => option === event.target)
+  if (currentIndex === -1) {
     return
   }
 
-  const target = event.target
-  if (target instanceof Node && !languageSelect.value?.contains(target)) {
+  let nextIndex: number
+  switch (event.key) {
+    case 'ArrowDown':
+      nextIndex = (currentIndex + 1) % options.length
+      break
+    case 'ArrowUp':
+      nextIndex = (currentIndex - 1 + options.length) % options.length
+      break
+    case 'Home':
+      nextIndex = 0
+      break
+    case 'End':
+      nextIndex = options.length - 1
+      break
+    default:
+      return
+  }
+
+  event.preventDefault()
+  options[nextIndex]?.focus()
+}
+
+function closeWhenOutside(target: EventTarget | null) {
+  if (isLanguageMenuOpen.value && (!(target instanceof Node) || !languageSelect.value?.contains(target))) {
     closeLanguageMenu()
   }
 }
 
-function handleDocumentKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && isLanguageMenuOpen.value) {
+function handleDocumentClick(event: MouseEvent) {
+  closeWhenOutside(event.target)
+}
+
+function handleEscape(event: KeyboardEvent) {
+  if (isLanguageMenuOpen.value) {
+    event.preventDefault()
     closeLanguageMenu(true)
   }
 }
 
 onMounted(() => {
   document.addEventListener('click', handleDocumentClick)
-  document.addEventListener('keydown', handleDocumentKeydown)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick)
-  document.removeEventListener('keydown', handleDocumentKeydown)
 })
 </script>
 
@@ -70,16 +112,21 @@ onBeforeUnmount(() => {
   <header class="app-header">
     <div class="top-bar">
       <div class="app-container top-bar__inner">
-        <div ref="languageSelect" class="language-select">
+        <div
+          ref="languageSelect"
+          class="language-select"
+          @focusout="closeWhenOutside($event.relatedTarget)"
+          @keydown.esc="handleEscape"
+        >
           <button
             ref="languageToggle"
             type="button"
             class="language-select__toggle"
-            aria-haspopup="true"
             aria-controls="language-select-dropdown"
             :aria-expanded="isLanguageMenuOpen"
             :aria-label="t('header.language.label', { language: currentLanguageLabel })"
             @click="isLanguageMenuOpen = !isLanguageMenuOpen"
+            @keydown="handleToggleKeydown"
           >
             <span
               class="language-select__flag"
@@ -100,10 +147,12 @@ onBeforeUnmount(() => {
           </button>
 
           <ul
-            v-if="isLanguageMenuOpen"
+            v-show="isLanguageMenuOpen"
             id="language-select-dropdown"
+            ref="languageMenu"
             class="language-select__menu"
             :aria-label="t('header.language.menuLabel')"
+            @keydown="handleMenuKeydown"
           >
             <li v-for="option in languageOptions" :key="option.code">
               <button
@@ -140,25 +189,6 @@ onBeforeUnmount(() => {
             />
           </svg>
         </NuxtLink>
-
-        <form class="search-bar" role="search" @submit.prevent>
-          <div class="search-bar__wrapper">
-            <input
-              id="siteSearch"
-              v-model="searchQuery"
-              class="search-bar__input"
-              type="search"
-              name="searchTerms"
-              autocomplete="off"
-              :aria-label="t('header.searchLabel')"
-              :placeholder="t('header.searchPlaceholder')"
-            >
-            <svg class="search-bar__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
-              <path d="m15.5 15.5 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </div>
-        </form>
       </div>
     </div>
   </header>
@@ -182,8 +212,6 @@ onBeforeUnmount(() => {
 
 /* Top utility bar */
 .top-bar {
-  display: none;
-  height: 32px;
   background-color: var(--color-bg-support);
 }
 
@@ -191,7 +219,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  height: 100%;
 }
 
 .language-select {
@@ -201,15 +228,25 @@ onBeforeUnmount(() => {
 .language-select__toggle {
   display: flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0;
+  min-height: var(--size-touch-target);
+  padding: 0 var(--space-2);
   border: 0;
+  border-radius: var(--radius-card);
   background: transparent;
   color: var(--color-text);
   font-family: inherit;
   font-size: var(--text-small);
   line-height: var(--leading-small);
   cursor: pointer;
+}
+
+.language-select__toggle:hover {
+  background-color: var(--color-bg);
+}
+
+.language-select__toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .language-select__flag {
@@ -242,10 +279,10 @@ onBeforeUnmount(() => {
 
 .language-select__menu {
   position: absolute;
-  top: 40px;
+  top: calc(100% + var(--space-1));
   right: 0;
   z-index: 10;
-  min-width: 140px;
+  min-width: 160px;
   margin: 0;
   padding: var(--space-1) 0;
   list-style: none;
@@ -259,7 +296,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 32px;
+  min-height: var(--size-touch-target);
   padding: var(--space-1) var(--space-4);
   border: 0;
   background: transparent;
@@ -271,8 +308,13 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.language-select__option:hover,
+.language-select__option:hover {
+  background-color: var(--color-bg-support);
+}
+
 .language-select__option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
   background-color: var(--color-bg-support);
 }
 
@@ -307,66 +349,13 @@ onBeforeUnmount(() => {
   height: auto;
 }
 
-.search-bar {
-  flex: 1;
-  min-width: 0;
-  max-width: 650px;
-}
-
-.search-bar__wrapper {
-  display: flex;
-  align-items: center;
-  height: var(--size-search-bar);
-  padding-left: var(--space-4);
-  background-color: var(--color-bg-support);
-  border-radius: var(--radius-pill);
-}
-
-.search-bar__wrapper:focus-within {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.search-bar__input {
-  flex: 1;
-  min-width: 0;
-  height: var(--size-search-bar);
-  padding: 1px var(--space-4) 1px 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font-family: inherit;
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
-  appearance: none;
-}
-
-.search-bar__input:focus {
-  outline: none;
-}
-
-.search-bar__input::placeholder {
-  color: var(--color-text-support);
-  opacity: 1;
-}
-
-.search-bar__input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.search-bar__icon {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-right: var(--space-4);
-  color: var(--color-text);
+@media (prefers-reduced-motion: reduce) {
+  .language-select__chevron {
+    transition: none;
+  }
 }
 
 @media (min-width: 62em) {
-  .top-bar {
-    display: block;
-  }
-
   .nav-bar__inner {
     gap: var(--space-8);
     padding-top: var(--space-3);
