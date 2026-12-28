@@ -1,76 +1,27 @@
 <script setup lang="ts">
-import { storesResponseSchema, type StoresResponse } from '#shared/schemas/stores'
-import ItemCard from '~/components/ItemCard.vue'
+import type { StoresResponse } from '#shared/schemas/stores'
+import { storesResponseSchema } from '#shared/schemas/stores'
+import { isCanonicalPageQuery, parsePageQuery } from '#shared/utils/pagination'
+import { isNavigationFailure } from 'vue-router'
+import StoreCard from '~/components/StoreCard.vue'
 
 const PER_PAGE = 6
 
 const route = useRoute()
 const router = useRouter()
-const messages = useOverviewMessages()
+const { t } = useI18n()
 const overviewSection = ref<HTMLElement | null>(null)
 
-function readPageQuery(raw: unknown): number {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  if (typeof value !== 'string') {
-    return 1
-  }
+const requestedPage = computed(() => parsePageQuery(route.query.page))
 
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) {
-    return 1
-  }
-
-  return Math.floor(parsed)
-}
-
-function isCanonicalPageQuery(raw: unknown, target: number): boolean {
-  return target <= 1 ? raw === undefined : raw === String(target)
-}
-
-function syncUrl(target: number, mode: 'push' | 'replace') {
-  if (!import.meta.client) {
-    return
-  }
-
-  if (isCanonicalPageQuery(route.query.page, target)) {
-    return
-  }
-
-  const query = { ...route.query }
-  if (target <= 1) {
-    delete query.page
-  }
-  else {
-    query.page = String(target)
-  }
-
-  const navigation = mode === 'replace'
-    ? router.replace({ query })
-    : router.push({ query })
-
-  void navigation.catch(() => {})
-}
-
-const page = ref(readPageQuery(route.query.page))
-
-const { data, error, status, refresh } = useFetch<unknown>('/api/stores', {
-  query: computed(() => ({ page: page.value, perPage: PER_PAGE })),
+const { data, error, status, refresh } = useFetch('/api/stores', {
+  query: computed(() => ({ page: requestedPage.value, perPage: PER_PAGE })),
+  transform: response => storesResponseSchema.parse(response),
 })
 
-const hasReceivedData = computed(() => data.value !== undefined)
+const storesResponse = computed<StoresResponse | null>(() => data.value ?? null)
 
-const storesResponse = computed<StoresResponse | null>(() => {
-  if (!hasReceivedData.value) {
-    return null
-  }
-
-  const parsed = storesResponseSchema.safeParse(data.value)
-  return parsed.success ? parsed.data : null
-})
-
-const hasError = computed(
-  () => Boolean(error.value) || (hasReceivedData.value && storesResponse.value === null),
-)
+const hasError = computed(() => Boolean(error.value))
 
 const isLoading = computed(() => status.value === 'pending')
 
@@ -83,56 +34,6 @@ const lastPage = computed(() => {
   }
 
   return Math.max(1, Math.ceil(response.total / response.perPage))
-})
-
-const overviewPage = computed({
-  get: () => page.value,
-  set: (nextPage: number) => {
-    handlePageChange(nextPage)
-  },
-})
-
-watch(
-  () => route.query.page,
-  (raw) => {
-    const fromUrl = readPageQuery(raw)
-    const maxPage = lastPage.value
-    const nextPage = maxPage === null ? fromUrl : Math.min(fromUrl, maxPage)
-
-    if (nextPage !== page.value) {
-      page.value = nextPage
-      scrollToOverview()
-    }
-
-    if (!isCanonicalPageQuery(raw, nextPage)) {
-      syncUrl(nextPage, 'replace')
-    }
-  },
-)
-
-watch(
-  [storesResponse, status],
-  ([response, fetchStatus]) => {
-    if (!response || fetchStatus !== 'success') {
-      return
-    }
-
-    const maxPage = Math.max(1, Math.ceil(response.total / response.perPage))
-    const clampedPage = Math.min(Math.max(1, response.page), maxPage)
-
-    if (clampedPage !== page.value) {
-      page.value = clampedPage
-      syncUrl(clampedPage, 'replace')
-    }
-  },
-  { immediate: true },
-)
-
-onMounted(() => {
-  const fromUrl = readPageQuery(route.query.page)
-  if (page.value === fromUrl && !isCanonicalPageQuery(route.query.page, page.value)) {
-    syncUrl(page.value, 'replace')
-  }
 })
 
 function scrollToOverview() {
@@ -154,34 +55,90 @@ function scrollToOverview() {
   })
 }
 
+function syncUrl(target: number, mode: 'push' | 'replace') {
+  if (!import.meta.client || isCanonicalPageQuery(route.query.page, target)) {
+    return
+  }
+
+  const query = { ...route.query }
+  if (target <= 1) {
+    delete query.page
+  }
+  else {
+    query.page = String(target)
+  }
+
+  const navigation = mode === 'replace'
+    ? router.replace({ query })
+    : router.push({ query })
+
+  void navigation.catch((navigationError: unknown) => {
+    if (import.meta.dev && !isNavigationFailure(navigationError)) {
+      console.warn('[StoresOverview] navigation failed', navigationError)
+    }
+  })
+}
+
+watch(
+  () => route.query.page,
+  (raw) => {
+    const normalized = parsePageQuery(raw)
+    if (!isCanonicalPageQuery(raw, normalized)) {
+      syncUrl(normalized, 'replace')
+    }
+  },
+  { immediate: true },
+)
+
+watch(requestedPage, (nextPage, previousPage) => {
+  if (previousPage === undefined || nextPage === previousPage) {
+    return
+  }
+
+  const maxPage = lastPage.value
+  if (maxPage !== null && (previousPage > maxPage || nextPage > maxPage)) {
+    return
+  }
+
+  scrollToOverview()
+})
+
 function handlePageChange(nextPage: number) {
   if (!Number.isFinite(nextPage)) {
     return
   }
 
   const normalizedPage = Math.max(1, Math.floor(nextPage))
-  const maxPage = lastPage.value
-  const isCorrection = maxPage !== null && (page.value > maxPage || normalizedPage > maxPage)
-  const targetPage = maxPage === null ? normalizedPage : Math.min(normalizedPage, maxPage)
-
-  if (targetPage === page.value) {
+  const currentRequestedPage = requestedPage.value
+  if (normalizedPage === currentRequestedPage) {
     return
   }
 
-  page.value = targetPage
-  syncUrl(targetPage, isCorrection ? 'replace' : 'push')
-  if (!isCorrection) {
-    scrollToOverview()
+  const maxPage = lastPage.value
+  const isCorrection = maxPage !== null
+    && (currentRequestedPage > maxPage || normalizedPage > maxPage)
+  const targetPage = maxPage === null ? normalizedPage : Math.min(normalizedPage, maxPage)
+
+  if (targetPage === currentRequestedPage) {
+    return
   }
+
+  syncUrl(targetPage, isCorrection ? 'replace' : 'push')
 }
 
+const overviewPage = computed({
+  get: () => requestedPage.value,
+  set: (nextPage: number) => {
+    handlePageChange(nextPage)
+  },
+})
 </script>
 
 <template>
   <section ref="overviewSection" class="stores-overview">
     <div v-if="isInitialLoading" class="stores-overview__loading">
-      <p class="stores-overview__loading-text" role="status" aria-live="polite">
-        {{ messages.stores.loading }}
+      <p class="stores-overview__loading-text" role="status">
+        {{ t('stores.loading') }}
       </p>
       <ul class="stores-overview__skeletons" aria-hidden="true">
         <li v-for="index in PER_PAGE" :key="index" class="stores-overview__skeleton" />
@@ -190,7 +147,7 @@ function handlePageChange(nextPage: number) {
 
     <div v-else-if="hasError" class="stores-overview__error" role="alert">
       <p class="stores-overview__error-text">
-        {{ messages.stores.error }}
+        {{ t('stores.error') }}
       </p>
       <button
         type="button"
@@ -198,7 +155,7 @@ function handlePageChange(nextPage: number) {
         :disabled="isLoading"
         @click="refresh()"
       >
-        {{ messages.stores.retry }}
+        {{ t('stores.retry') }}
       </button>
     </div>
 
@@ -208,11 +165,12 @@ function handlePageChange(nextPage: number) {
       :items="storesResponse.items"
       :total="storesResponse.total"
       :per-page="storesResponse.perPage"
-      :item-component="ItemCard"
+      :item-component="StoreCard"
+      item-key="storeId"
       :loading="isLoading"
     >
       <template #empty>
-        {{ messages.overview.empty }}
+        {{ t('overview.empty') }}
       </template>
     </OverviewList>
   </section>
@@ -281,7 +239,7 @@ function handlePageChange(nextPage: number) {
 }
 
 .stores-overview__retry {
-  min-height: 48px;
+  min-height: var(--size-touch-target);
   padding: 0 var(--space-6);
   border: 0;
   border-radius: var(--radius-pill);

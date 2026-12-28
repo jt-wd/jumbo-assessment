@@ -1,4 +1,12 @@
 {
+  "header": {
+    "logoLabel": "Jumbo logo, ga naar de homepage",
+    "searchLabel": "Welke boodschappen zoek je?",
+    "searchPlaceholder": "Welke boodschappen zoek je?"
+  },
+  "home": {
+    "title": "Jumbo winkels"
+  },
   "overview": {
     "empty": "Geen resultaten gevonden",
     "pagination": {
@@ -12,5 +20,28 @@
     "loading": "Laden…",
     "error": "Er is iets misgegaan bij het laden van de winkels.",
     "retry": "Opnieuw proberen"
+  },
+  "storeCard": {
+    "statusOpen": "Nu geopend",
+    "statusClosed": "Nu gesloten",
+    "statusUnknown": "Openingstijden onbekend",
+    "opensToday": "Opent vandaag om {time}",
+    "opensTomorrow": "Opent morgen om {time}",
+    "opensLater": "Opent {weekday} om {time}",
+    "website": "Bezoek website",
+    "weekdays": {
+      "monday": "maandag",
+      "tuesday": "dinsdag",
+      "wednesday": "woensdag",
+      "thursday": "donderdag",
+      "friday": "vrijdag",
+      "saturday": "zaterdag",
+      "sunday": "zondag"
+    }
+  },
+  "error": {
+    "title": "Er is iets misgegaan",
+    "description": "De pagina kon niet worden geladen.",
+    "backHome": "Terug naar de homepage"
   }
 }

@@ -4,6 +4,7 @@ import { createError, getQuery, type H3Event } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Router } from 'vue-router'
 import StoresOverview from '~/components/StoresOverview.vue'
+import { paginate } from '../../server/utils/paginate'
 
 type Handler = (event: H3Event) => unknown
 
@@ -58,23 +59,13 @@ function createResponse(page = 1, perPage = 6, total = 806) {
 }
 
 function storesHandler(requests: Array<Record<string, unknown>> = [], total = 806): Handler {
+  const dataset = Array.from({ length: total }, (_, index) => createStore(index + 1))
+
   return (event) => {
     const query = getQuery(event) as Record<string, unknown>
     requests.push(query)
 
-    const requestedPage = Number(query.page ?? 1)
-    const requestedPerPage = Number(query.perPage ?? 6)
-    const perPage = Math.min(
-      Math.max(1, Number.isFinite(requestedPerPage) ? Math.floor(requestedPerPage) : 6),
-      Math.max(1, Math.min(100, total)),
-    )
-    const lastPage = Math.max(1, Math.ceil(total / perPage))
-    const page = Math.min(
-      Math.max(1, Number.isFinite(requestedPage) ? Math.floor(requestedPage) : 1),
-      lastPage,
-    )
-
-    return createResponse(page, perPage, total)
+    return paginate(event, dataset)
   }
 }
 
@@ -83,7 +74,7 @@ function routerFrom(wrapper: { vm: unknown }) {
 }
 
 describe('StoresOverview', () => {
-  it('renders a validated response through OverviewList and ItemCard', async () => {
+  it('renders a validated response through OverviewList and StoreCard', async () => {
     const requests: Array<Record<string, unknown>> = []
     mockStoresEndpoint(storesHandler(requests))
 
@@ -92,7 +83,7 @@ describe('StoresOverview', () => {
     await vi.waitFor(() => {
       expect(wrapper.findAll('.item-card')).toHaveLength(6)
     })
-    expect(wrapper.find('.item-card').text()).toContain('"storeId": "1"')
+    expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 1')
     expect(wrapper.findAll('.overview-list__page-button').map(button => button.text())).toEqual([
       '1',
       '2',
@@ -155,7 +146,7 @@ describe('StoresOverview', () => {
     await vi.waitFor(() => {
       expect(wrapper.findAll('.item-card')).toHaveLength(6)
     })
-    expect(wrapper.find('.item-card').text()).toContain('"storeId": "7"')
+    expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 7')
   })
 
   it('replaces content with an error panel and keeps the attempted page when a request errors', async () => {
@@ -224,7 +215,7 @@ describe('StoresOverview', () => {
     await vi.waitFor(() => {
       expect(wrapper.find('.overview-list').attributes('aria-busy')).toBe('false')
     })
-    expect(wrapper.find('.item-card').text()).toContain('"storeId": "7"')
+    expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 7')
   })
 
   it('syncs page changes to the URL with push, omits page=1 and preserves other query params', async () => {
@@ -267,7 +258,7 @@ describe('StoresOverview', () => {
     })
     expect(wrapper.findAll('.overview-list__page-button--active').at(0)?.text()).toBe('2')
     expect(requests[0]).toMatchObject({ page: '2', perPage: '6' })
-    expect(wrapper.find('.item-card').text()).toContain('"storeId": "7"')
+    expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 7')
 
     await routerFrom(wrapper).push({ query: { page: '3' } })
     await flushPromises()
@@ -276,7 +267,7 @@ describe('StoresOverview', () => {
       expect(wrapper.find('.overview-list__page-button--active').text()).toBe('3')
     })
     await vi.waitFor(() => {
-      expect(wrapper.find('.item-card').text()).toContain('"storeId": "13"')
+      expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 13')
     })
     expect(requests.at(-1)).toMatchObject({ page: '3', perPage: '6' })
   })

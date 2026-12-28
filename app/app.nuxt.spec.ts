@@ -34,6 +34,6 @@ describe('app', () => {
     await vi.waitFor(() => {
       expect(wrapper.findAll('.item-card')).toHaveLength(1)
     })
-    expect(wrapper.find('.item-card').text()).toContain('"storeId": "1"')
+    expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Test')
   })
 })

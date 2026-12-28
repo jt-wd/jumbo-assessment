@@ -1,6 +1,6 @@
 # Paginated overview component
 
-**Status:** Proposed — awaiting confirmation before implementation
+**Status:** Implemented
 
 A reusable, generic, paginated overview component for Nuxt 4, demonstrated on the homepage with a server-paginated Jumbo stores overview. This document is the agreed design from the grilling session.
 
@@ -20,14 +20,14 @@ The homepage demonstrates the component via a stores overview backed by `data/ju
 | File | Responsibility |
 | --- | --- |
 | `app/components/OverviewList.vue` | Reusable generic overview component: pagination, page window, empty/loading state presentation, item rendering. No HTTP, no zod, no store-specific knowledge. |
-| `app/components/ItemCard.vue` | Demo item renderer. Receives `{ item, index }` and pretty-prints the entire item as JSON in a styled monospace block. |
-| `app/components/StoresOverview.vue` | Demo consumer. Fetches `/api/stores`, validates the response with zod, owns URL sync and loading/error/retry state, renders `OverviewList` with `ItemCard`. |
+| `app/components/StoreCard.vue` | Store item renderer. Receives `{ item, index }` and renders the store name, address, website link, and current open status (see `docs/tickets/store-card.md`). |
+| `app/composables/useStoreClock.ts` | Shared reactive clock for live store open/closed status, seeded from SSR state and refreshed at minute boundaries. |
+| `app/components/StoresOverview.vue` | Demo consumer. Fetches `/api/stores`, validates the response with zod, owns URL sync and loading/error/retry state, renders `OverviewList` with `StoreCard`. |
 | `app/pages/index.vue` | Replaces `NuxtWelcome` with `<StoresOverview />`. |
 | `shared/schemas/stores.ts` | Shared zod schemas and inferred types for a store and the paginated stores response. Loose objects preserve every raw field. |
 | `server/utils/paginate.ts` | Generic query normalization and dataset slicing helper producing the response contract. |
 | `server/api/stores.get.ts` | `GET /api/stores?page=&perPage=` endpoint. Validates the dataset against the shared schema once at module load, then returns a paginated slice. |
-| `app/i18n/locales/nl.json` | All visible and accessible UI strings in Dutch. |
-| `app/composables/useOverviewMessages.ts` (or equivalent small helper) | Typed access to the Dutch message catalog without installing `@nuxtjs/i18n`. |
+| `app/i18n/locales/nl.json` | All visible and accessible UI strings in Dutch, loaded via `@nuxtjs/i18n`. |
 
 `zod` is added to `dependencies`.
 
@@ -84,8 +84,9 @@ Lightweight, dependency-free sanitization so bad props never crash the component
 ## i18n
 
 - Every user-visible and accessible string lives in `app/i18n/locales/nl.json` (keys grouped by purpose, e.g. `overview.pagination.previous`, `overview.pagination.next`, `overview.pagination.navLabel`, `overview.empty`, `stores.loading`, `stores.error`, `stores.retry`).
-- The file layout matches `@nuxtjs/i18n` v10 locales so the module can be dropped in later without restructuring.
-- For now strings are Dutch and read through a small typed helper/composable; no `@nuxtjs/i18n` dependency yet.
+- The file layout follows `@nuxtjs/i18n` conventions (`app/i18n/locales/nl.json`, `restructureDir: 'app/i18n'`, `langDir: 'locales'`).
+- Strings are read through `useI18n()` / `t()` from `@nuxtjs/i18n` with `defaultLocale: 'nl'`, `strategy: 'no_prefix'`, and browser-language detection disabled for the single-locale setup.
+- Message keys are grouped by purpose: `header.*`, `home.*`, `overview.pagination.*`, `overview.empty`, `stores.*`, `error.*`.
 
 ## Server API
 
@@ -139,7 +140,7 @@ Validation runs in two places:
 
 - Fetches `/api/stores` with `useFetch`, passing reactive `page` and `perPage: 6`.
 - Validates the response with `storesResponseSchema`; a validation failure is handled like a failed request.
-- Passes `items`, `total`, `perPage`, `loading`, `v-model:page`, `itemComponent: ItemCard`, and the `#empty` slot to `OverviewList`.
+- Passes `items`, `total`, `perPage`, `loading`, `v-model:page`, `itemComponent: StoreCard`, and the `#empty` slot to `OverviewList`.
 - Syncs the current page with the URL through `v-model:page` as described below.
 - Owns loading, error, and retry presentation around `OverviewList`.
 
@@ -159,21 +160,24 @@ Validation runs in two places:
 - **Error** (initial load, page change, or invalid API payload): the content area is replaced by an error panel with the Dutch error message and an "Opnieuw proberen" button calling `refresh()`. The attempted page stays in the URL/page state so retry refetches it.
 - **Scroll**: on page change, the overview section scrolls into view at the top (smooth unless `prefers-reduced-motion` is enabled).
 
-## Demo item renderer
+## Store card renderer
 
-`app/components/ItemCard.vue`:
+`app/components/StoreCard.vue`:
 
-- Receives `{ item, index }`.
-- Renders `JSON.stringify(item, null, 2)` inside a `<pre>` in a minimal Jumbo-token card (white surface, `--color-border` border, `--radius-card`, padding, monospace, horizontal/vertical overflow handling for large store payloads).
-- No field-specific formatting or translation; `index` is ignored. Because the schema is loose, `item` is the complete raw store record.
+- Receives `{ item, index }` and renders a typed `Store` as a Jumbo-token card: store name, formatted address, website link, and live open/closed status with the next opening when closed.
+- `index` is ignored.
+- Opening-hours resolution lives in `shared/utils/openingHours.ts` with a reactive clock from `app/composables/useStoreClock.ts`.
+- Full agreed design: `docs/tickets/store-card.md`.
 
 ## Testing
 
 - **Unit**:
   - `server/utils/paginate.ts`: query normalization (invalid, repeated, decimal, non-numeric), `perPage` clamped to `1 … max(1, min(100, dataset.length))`, page clamping, empty dataset, partial last page.
   - `shared/schemas/stores.ts`: real dataset passes, malformed payloads fail, loose fields preserved.
+  - `shared/utils/openingHours.ts`: open/closed boundaries, next-opening lookup, malformed entries, unknown schedules, offset suffixes, and DST handling. See `docs/tickets/store-card.md`.
 - **Component**:
   - `OverviewList`: required `total`, page window/ellipsis cases, single-page state shows only `1` with Prev/Next hidden, `perPage` clamped against `total`, prev/next disabled boundaries on multi-page lists, `loading` disables pager and sets `aria-busy`, clamping emits `update:page`, empty state when `total === 0`, transient empty slice suppressed, runtime prop sanitization, `itemComponent` receives `item` and `index`.
+  - `StoreCard`: name, address formatting and missing fields, website link visibility, open/closed/unknown statuses, next-opening copy, and live status updates. See `docs/tickets/store-card.md`.
   - `StoresOverview`/consumer: validates response, renders `perPage` skeleton placeholder cards on initial load, error state with retry, URL sync behavior (including invalid/out-of-range values).
 - **E2E**:
   - Homepage initial page (6 of 806 stores), next/prev/numbered navigation, `?page=2` deep link, invalid or out-of-range URL correction.
@@ -181,7 +185,7 @@ Validation runs in two places:
 
 ## Out of scope (for later sessions)
 
-- Custom store-card design (address, opening hours, location type, facilities, etc.); for now the renderer dumps the complete item data.
+- Full store-card design (weekly opening hours, location type, facilities, etc.) — the first iteration of the store card is implemented per `docs/tickets/store-card.md`.
 - Additional endpoints/resources beyond `/api/stores`; the shared paginate helper and contract are ready for them.
 - Multi-language UI switching; all strings are externalized so `@nuxtjs/i18n` can be added later.
 - Search, sort, and filtering on the API.

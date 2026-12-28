@@ -1,9 +1,9 @@
 import { expect, test } from '@nuxt/test-utils/playwright'
 
-const pageOneFirstStoreId = '3126'
-const pageTwoFirstStoreId = '4826'
-const pageThreeFirstStoreId = '4699'
-const lastPageFirstStoreId = '3725'
+const pageOneFirstStoreName = 'Jumbo Eindhoven Nederlandplein'
+const pageTwoFirstStoreName = 'Jumbo Son en Breugel Nieuwstraat'
+const pageThreeFirstStoreName = 'Jumbo Eindhoven Pagelaan'
+const lastPageFirstStoreName = 'Jumbo Uithoorn Peter de Jong'
 
 test.describe('home page', () => {
   test('renders the first page of six stores out of 806', async ({ page, goto }) => {
@@ -11,7 +11,7 @@ test.describe('home page', () => {
 
     const cards = page.locator('article.item-card')
     await expect(cards).toHaveCount(6)
-    await expect(cards.first()).toContainText(`"storeId": "${pageOneFirstStoreId}"`)
+    await expect(cards.first()).toContainText(pageOneFirstStoreName)
 
     const pagination = page.getByRole('navigation', { name: 'Paginering' })
     await expect(pagination).toBeVisible()
@@ -31,24 +31,24 @@ test.describe('home page', () => {
     await expect(page).toHaveURL('/?page=2')
     await expect(pagination.locator('[aria-current="page"]')).toHaveText('2')
     await expect(cards).toHaveCount(6)
-    await expect(cards.first()).toContainText(`"storeId": "${pageTwoFirstStoreId}"`)
+    await expect(cards.first()).toContainText(pageTwoFirstStoreName)
 
     await pagination.getByRole('button', { name: 'Ga naar pagina 3' }).click()
     await expect(page).toHaveURL('/?page=3')
     await expect(pagination.locator('[aria-current="page"]')).toHaveText('3')
-    await expect(cards.first()).toContainText(`"storeId": "${pageThreeFirstStoreId}"`)
+    await expect(cards.first()).toContainText(pageThreeFirstStoreName)
 
     await pagination.getByRole('button', { name: 'Vorige pagina' }).click()
     await expect(page).toHaveURL('/?page=2')
-    await expect(cards.first()).toContainText(`"storeId": "${pageTwoFirstStoreId}"`)
+    await expect(cards.first()).toContainText(pageTwoFirstStoreName)
 
     await page.goBack()
     await expect(page).toHaveURL('/?page=3')
-    await expect(cards.first()).toContainText(`"storeId": "${pageThreeFirstStoreId}"`)
+    await expect(cards.first()).toContainText(pageThreeFirstStoreName)
 
     await page.goForward()
     await expect(page).toHaveURL('/?page=2')
-    await expect(cards.first()).toContainText(`"storeId": "${pageTwoFirstStoreId}"`)
+    await expect(cards.first()).toContainText(pageTwoFirstStoreName)
   })
 
   test('deep-links to a page from the URL', async ({ page, goto }) => {
@@ -56,7 +56,7 @@ test.describe('home page', () => {
 
     const cards = page.locator('article.item-card')
     await expect(cards).toHaveCount(6)
-    await expect(cards.first()).toContainText(`"storeId": "${pageTwoFirstStoreId}"`)
+    await expect(cards.first()).toContainText(pageTwoFirstStoreName)
     await expect(page.getByRole('navigation', { name: 'Paginering' }).locator('[aria-current="page"]')).toHaveText('2')
   })
 
@@ -65,7 +65,7 @@ test.describe('home page', () => {
 
     await expect(page).toHaveURL('/?foo=bar')
     await expect(page.getByRole('navigation', { name: 'Paginering' }).locator('[aria-current="page"]')).toHaveText('1')
-    await expect(page.locator('article.item-card').first()).toContainText(`"storeId": "${pageOneFirstStoreId}"`)
+    await expect(page.locator('article.item-card').first()).toContainText(pageOneFirstStoreName)
 
     await goto('/?page=1', { waitUntil: 'hydration' })
 
@@ -80,7 +80,7 @@ test.describe('home page', () => {
 
     const cards = page.locator('article.item-card')
     await expect(cards).toHaveCount(2)
-    await expect(cards.first()).toContainText(`"storeId": "${lastPageFirstStoreId}"`)
+    await expect(cards.first()).toContainText(lastPageFirstStoreName)
 
     const pagination = page.getByRole('navigation', { name: 'Paginering' })
     await expect(pagination.locator('[aria-current="page"]')).toHaveText('135')
