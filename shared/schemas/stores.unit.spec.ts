@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import storeData from '../../data/jumbo-store-data.json'
-import { storeSchema, storesResponseSchema } from './stores'
+import { storeSchema, storeSuggestionsResponseSchema, storesResponseSchema } from './stores'
 
 describe('storeSchema', () => {
   it('accepts every store in the real dataset', () => {
@@ -108,5 +108,42 @@ describe('storesResponseSchema', () => {
     ['missing items', { total: 0, page: 1, perPage: 1 }],
   ])('rejects malformed response: %s', (_label, response) => {
     expect(storesResponseSchema.safeParse(response).success).toBe(false)
+  })
+})
+
+describe('storeSuggestionsResponseSchema', () => {
+  it('accepts suggestions with and without an address', () => {
+    const result = storeSuggestionsResponseSchema.safeParse({
+      suggestions: [
+        {
+          storeId: '3126',
+          name: 'Jumbo Eindhoven Nederlandplein',
+          address: {
+            street: 'Nederlandplein',
+            houseNumber: '103',
+            postalCode: '5628AJ',
+            city: 'EINDHOVEN',
+          },
+        },
+        { storeId: '3127', name: 'Jumbo Zonder Adres' },
+      ],
+    })
+
+    expect(result.success).toBe(true)
+  })
+
+  it('accepts an empty suggestions list', () => {
+    expect(storeSuggestionsResponseSchema.safeParse({ suggestions: [] }).success).toBe(true)
+  })
+
+  it.each([
+    ['missing suggestions', {}],
+    ['non-array suggestions', { suggestions: 'none' }],
+    ['missing storeId', { suggestions: [{ name: 'Jumbo' }] }],
+    ['missing name', { suggestions: [{ storeId: '1' }] }],
+    ['non-string street', { suggestions: [{ storeId: '1', name: 'Jumbo', address: { street: 12 } }] }],
+    ['non-object address', { suggestions: [{ storeId: '1', name: 'Jumbo', address: 'straat' }] }],
+  ])('rejects malformed suggestions response: %s', (_label, response) => {
+    expect(storeSuggestionsResponseSchema.safeParse(response).success).toBe(false)
   })
 })

@@ -15,12 +15,21 @@
   },
   "overview": {
     "empty": "Geen resultaten gevonden",
+    "emptyWithQuery": "Geen winkels gevonden voor '{query}'",
+    "clearSearch": "Zoekopdracht wissen",
     "pagination": {
       "navLabel": "Paginering",
       "previous": "Vorige pagina",
       "next": "Volgende pagina",
       "pageLabel": "Ga naar pagina {page}"
     }
+  },
+  "storeSearch": {
+    "label": "Winkel zoeken",
+    "placeholder": "Zoek op winkel, stad of postcode",
+    "clear": "Zoekopdracht wissen",
+    "suggestionsLabel": "Winkelsuggesties",
+    "noResults": "Geen winkels gevonden"
   },
   "stores": {
     "loading": "Laden…",

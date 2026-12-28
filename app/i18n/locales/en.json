@@ -15,12 +15,21 @@
   },
   "overview": {
     "empty": "No results found",
+    "emptyWithQuery": "No stores found for '{query}'",
+    "clearSearch": "Clear search",
     "pagination": {
       "navLabel": "Pagination",
       "previous": "Previous page",
       "next": "Next page",
       "pageLabel": "Go to page {page}"
     }
+  },
+  "storeSearch": {
+    "label": "Search stores",
+    "placeholder": "Search by store, city, or postal code",
+    "clear": "Clear search",
+    "suggestionsLabel": "Store suggestions",
+    "noResults": "No matching stores"
   },
   "stores": {
     "loading": "Loading…",

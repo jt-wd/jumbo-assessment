@@ -1,20 +1,10 @@
-import { z } from 'zod'
-import storeData from '~~/data/jumbo-store-data.json'
-import { storeSchema } from '#shared/schemas/stores'
+import { getQuery } from 'h3'
+import { filterStores } from '#shared/utils/storeSearch'
 import { paginate } from '../utils/paginate'
-
-const datasetResult = z.array(storeSchema).safeParse(storeData.stores)
-
-if (!datasetResult.success) {
-  throw createError({
-    statusCode: 500,
-    statusMessage: 'Invalid stores dataset',
-    message: 'The stores dataset does not match the shared store schema.',
-  })
-}
-
-const stores = datasetResult.data
+import { stores } from '../utils/storeDataset'
 
 export default defineEventHandler((event) => {
-  return paginate(event, stores)
+  const query = getQuery(event)
+  const filteredStores = filterStores(stores, query.q)
+  return paginate(event, filteredStores)
 })

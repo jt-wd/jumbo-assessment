@@ -26,7 +26,8 @@ The homepage demonstrates the component via a stores overview backed by `data/ju
 | `app/pages/index.vue` | Replaces `NuxtWelcome` with `<StoresOverview />`. |
 | `shared/schemas/stores.ts` | Shared zod schemas and inferred types for a store and the paginated stores response. Loose objects preserve every raw field. |
 | `server/utils/paginate.ts` | Generic query normalization and dataset slicing helper producing the response contract. |
-| `server/api/stores.get.ts` | `GET /api/stores?page=&perPage=` endpoint. Validates the dataset against the shared schema once at module load, then returns a paginated slice. |
+| `server/utils/storeDataset.ts` | Validates the dataset against the shared schema once at module load and exports it to API routes. |
+| `server/api/stores.get.ts` | `GET /api/stores?page=&perPage=&q=` endpoint. Applies the optional search filter, then returns a paginated slice. |
 | `app/i18n/locales/nl.json` | All visible and accessible UI strings in Dutch, loaded via `@nuxtjs/i18n`. |
 
 `zod` is added to `dependencies`.

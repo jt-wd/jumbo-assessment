@@ -5,11 +5,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Router } from 'vue-router'
 import StoresOverview from '~/components/StoresOverview.vue'
 import { paginate } from '../../server/utils/paginate'
+import { filterStores } from '../../shared/utils/storeSearch'
 
 type Handler = (event: H3Event) => unknown
 
-let unregisterEndpoint: (() => void) | null = null
+let unregisterEndpoints: Array<() => void> = []
 const activeWrappers = new Set<{ unmount: () => void }>()
+
+function unregisterAllEndpoints() {
+  for (const unregister of unregisterEndpoints) {
+    unregister()
+  }
+  unregisterEndpoints = []
+}
 
 afterEach(async () => {
   for (const wrapper of activeWrappers) {
@@ -18,16 +26,19 @@ afterEach(async () => {
   activeWrappers.clear()
   await flushPromises()
   clearNuxtData()
-  unregisterEndpoint?.()
-  unregisterEndpoint = null
+  unregisterAllEndpoints()
 })
 
 function mockStoresEndpoint(handler: Handler) {
-  unregisterEndpoint = registerEndpoint('/api/stores', handler)
+  unregisterEndpoints.push(registerEndpoint('/api/stores', handler))
+}
+
+function mockSuggestionsEndpoint(handler: Handler) {
+  unregisterEndpoints.push(registerEndpoint('/api/stores/suggestions', handler))
 }
 
 async function mountOverview(route = '/') {
-  const wrapper = await mountSuspended(StoresOverview, { route })
+  const wrapper = await mountSuspended(StoresOverview, { route, attachTo: document.body })
   activeWrappers.add(wrapper)
   return wrapper
 }
@@ -35,8 +46,7 @@ async function mountOverview(route = '/') {
 function dispose(wrapper: { unmount: () => void }) {
   activeWrappers.delete(wrapper)
   wrapper.unmount()
-  unregisterEndpoint?.()
-  unregisterEndpoint = null
+  unregisterAllEndpoints()
 }
 
 function createStore(id: number) {
@@ -65,7 +75,7 @@ function storesHandler(requests: Array<Record<string, unknown>> = [], total = 80
     const query = getQuery(event) as Record<string, unknown>
     requests.push(query)
 
-    return paginate(event, dataset)
+    return paginate(event, filterStores(dataset, query.q))
   }
 }
 
@@ -351,5 +361,244 @@ describe('StoresOverview', () => {
       expect(wrapper.find('.overview-list__page-button--active').text()).toBe('135')
     })
     expect(requests.some(request => request.page === '135')).toBe(true)
+  })
+
+  it('keeps the search field visible during loading and error states', async () => {
+    let resolveResponse: ((value: unknown) => void) | undefined
+    const pendingResponse = new Promise((resolve) => {
+      resolveResponse = resolve
+    })
+
+    mockStoresEndpoint(async () => pendingResponse)
+    const wrapper = await mountOverview('/')
+
+    expect(wrapper.find('.store-search__input').exists()).toBe(true)
+    expect(wrapper.find('.stores-overview__skeleton').exists()).toBe(true)
+
+    resolveResponse?.({ items: [], total: -1, page: 1, perPage: 6 })
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('.stores-overview__error').exists()).toBe(true)
+    })
+    expect(wrapper.find('.store-search__input').exists()).toBe(true)
+  })
+
+  it('filters from the URL query and sends q to the stores endpoint', async () => {
+    const requests: Array<Record<string, unknown>> = []
+    mockStoresEndpoint(storesHandler(requests, 25))
+
+    const wrapper = await mountOverview('/?q=Jumbo%20Store%202')
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 2')
+    })
+    expect(requests[0]).toMatchObject({ page: '1', perPage: '6', q: 'Jumbo Store 2' })
+    expect(wrapper.find('.store-search__input').element).toHaveProperty('value', 'Jumbo Store 2')
+  })
+
+  it('debounces typing into the URL, filters the overview, and drops the page', async () => {
+    const requests: Array<Record<string, unknown>> = []
+    mockStoresEndpoint(storesHandler(requests))
+    const wrapper = await mountOverview('/?page=2&foo=bar')
+
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.item-card')).toHaveLength(6)
+    })
+
+    await wrapper.find('.store-search__input').setValue('Jumbo Store 1')
+
+    expect(routerFrom(wrapper).currentRoute.value.query).toEqual({ page: '2', foo: 'bar' })
+
+    await vi.waitFor(() => {
+      expect(routerFrom(wrapper).currentRoute.value.query).toEqual({ foo: 'bar', q: 'Jumbo Store 1' })
+    }, { timeout: 2000 })
+    await vi.waitFor(() => {
+      expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 1')
+    })
+    expect(wrapper.find('.overview-list__page-button--active').text()).toBe('1')
+    expect(requests.at(-1)).toMatchObject({ q: 'Jumbo Store 1', page: '1', perPage: '6' })
+  })
+
+  it('requests suggestions from three characters and applies a selected suggestion name', async () => {
+    const storesRequests: Array<Record<string, unknown>> = []
+    const suggestionRequests: Array<Record<string, unknown>> = []
+    mockStoresEndpoint(storesHandler(storesRequests))
+    mockSuggestionsEndpoint((event) => {
+      suggestionRequests.push(getQuery(event) as Record<string, unknown>)
+      return {
+        suggestions: [
+          {
+            storeId: '1',
+            name: 'Jumbo Store 1',
+            address: { street: 'Teststraat', houseNumber: '1', postalCode: '1234AB', city: 'TESTSTAD' },
+          },
+        ],
+      }
+    })
+
+    const wrapper = await mountOverview('/')
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.item-card')).toHaveLength(6)
+    })
+
+    const input = wrapper.find('.store-search__input')
+    await input.setValue('ei')
+    await vi.waitFor(() => {
+      expect(routerFrom(wrapper).currentRoute.value.query).toEqual({ q: 'ei' })
+    })
+    await flushPromises()
+    expect(suggestionRequests).toHaveLength(0)
+
+    await input.setValue('ein')
+    await vi.waitFor(() => {
+      expect(suggestionRequests).toEqual([{ q: 'ein' }])
+    }, { timeout: 2000 })
+
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('[role="option"]')).toHaveLength(1)
+    })
+    expect(wrapper.find('[role="option"]').text()).toContain('Jumbo Store 1')
+
+    await wrapper.find('[role="option"]').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      expect(routerFrom(wrapper).currentRoute.value.query).toEqual({ q: 'Jumbo Store 1' })
+    })
+    expect(wrapper.find('.store-search__input').element).toHaveProperty('value', 'Jumbo Store 1')
+    expect(wrapper.find('.store-search__dropdown').exists()).toBe(false)
+    await vi.waitFor(() => {
+      expect(wrapper.find('.item-card__name').text()).toBe('Jumbo Store 1')
+    })
+    expect(storesRequests.at(-1)).toMatchObject({ q: 'Jumbo Store 1' })
+  })
+
+  it('normalizes URL query values and self-heals with replace', async () => {
+    const requests: Array<Record<string, unknown>> = []
+    mockStoresEndpoint(storesHandler(requests))
+
+    const blank = await mountOverview('/?q=%20%20&foo=bar')
+    await vi.waitFor(() => {
+      expect(routerFrom(blank).currentRoute.value.query).toEqual({ foo: 'bar' })
+    })
+    expect(requests.every(request => request.q === undefined)).toBe(true)
+    dispose(blank)
+    clearNuxtData()
+    await flushPromises()
+
+    mockStoresEndpoint(storesHandler())
+    const spaced = await mountOverview('/?q=%20Jumbo%20%20Store%201%20&foo=bar')
+    await vi.waitFor(() => {
+      expect(routerFrom(spaced).currentRoute.value.query).toEqual({ foo: 'bar', q: 'Jumbo Store 1' })
+    })
+    expect(spaced.find('.store-search__input').element).toHaveProperty('value', 'Jumbo Store 1')
+    dispose(spaced)
+    clearNuxtData()
+    await flushPromises()
+
+    mockStoresEndpoint(storesHandler())
+    const repeated = await mountOverview('/?q=Jumbo%20Store%201&q=Jumbo%20Store%202&foo=bar')
+    await vi.waitFor(() => {
+      expect(routerFrom(repeated).currentRoute.value.query).toEqual({ foo: 'bar', q: 'Jumbo Store 1' })
+    })
+  })
+
+  it('shows an escaped query-aware empty state and clear search resets to the unfiltered overview', async () => {
+    mockStoresEndpoint(storesHandler())
+    const wrapper = await mountOverview('/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E')
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('.overview-list__empty').exists()).toBe(true)
+    })
+    const empty = wrapper.find('.overview-list__empty')
+    expect(empty.text()).toContain("Geen winkels gevonden voor '<script>alert(1)</script>'")
+    expect(empty.find('script').exists()).toBe(false)
+
+    await wrapper.find('.stores-overview__clear-search').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      expect(routerFrom(wrapper).currentRoute.value.query).toEqual({})
+    })
+    expect(wrapper.find('.store-search__input').element).toHaveProperty('value', '')
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.item-card')).toHaveLength(6)
+    })
+    expect(wrapper.find('.overview-list__empty').exists()).toBe(false)
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(wrapper.find('.store-search__input').element)
+    })
+  })
+
+  it('clears the query and page from the URL with the in-field clear button', async () => {
+    mockStoresEndpoint(storesHandler())
+    const wrapper = await mountOverview('/?q=Jumbo%20Store%201&page=2&foo=bar')
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('.store-search__input').element).toHaveProperty('value', 'Jumbo Store 1')
+    })
+
+    await wrapper.find('.store-search__clear').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      expect(routerFrom(wrapper).currentRoute.value.query).toEqual({ foo: 'bar' })
+    })
+    expect(wrapper.find('.store-search__input').element).toHaveProperty('value', '')
+  })
+
+  it('treats an invalid suggestions payload as a failed request without showing results', async () => {
+    const suggestionRequests: Array<Record<string, unknown>> = []
+    mockStoresEndpoint(storesHandler())
+    mockSuggestionsEndpoint((event) => {
+      suggestionRequests.push(getQuery(event) as Record<string, unknown>)
+      return { suggestions: [{ invalid: true }] }
+    })
+    const wrapper = await mountOverview('/?q=Jumb')
+
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.item-card')).toHaveLength(6)
+    })
+    await vi.waitFor(() => {
+      expect(suggestionRequests).toEqual([{ q: 'Jumb' }])
+    })
+    await flushPromises()
+
+    await wrapper.find('.store-search__input').trigger('focus')
+    await flushPromises()
+
+    expect(wrapper.find('.store-search__dropdown').exists()).toBe(false)
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
+  })
+
+  it('does not show a no-results row while the suggestions request is still loading', async () => {
+    let resolveSuggestions: ((value: unknown) => void) | undefined
+    mockStoresEndpoint(storesHandler())
+    mockSuggestionsEndpoint(() => new Promise((resolve) => {
+      resolveSuggestions = resolve
+    }))
+    const wrapper = await mountOverview('/')
+
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.item-card')).toHaveLength(6)
+    })
+
+    await wrapper.find('.store-search__input').setValue('Jumb')
+
+    expect(wrapper.find('.store-search__dropdown').exists()).toBe(false)
+
+    await vi.waitFor(() => {
+      expect(resolveSuggestions).toBeDefined()
+    }, { timeout: 2000 })
+    expect(wrapper.find('.store-search__dropdown').exists()).toBe(false)
+
+    resolveSuggestions?.({ suggestions: [] })
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('.store-search__dropdown').exists()).toBe(true)
+    })
+    expect(wrapper.find('.store-search__no-results').text()).toBe('Geen winkels gevonden')
   })
 })

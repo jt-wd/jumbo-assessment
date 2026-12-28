@@ -2,6 +2,7 @@
 import type { Store } from '#shared/schemas/stores'
 import type { NextOpening } from '#shared/utils/openingHours'
 import { resolveStoreOpeningStatus } from '#shared/utils/openingHours'
+import { formatStoreAddressLines } from '#shared/utils/storeAddress'
 
 const props = defineProps<{
   item: Store
@@ -28,30 +29,9 @@ const statusText = computed(() => {
   }
 })
 
-function formatPostalCode(postalCode: string): string {
-  const trimmed = postalCode.trim()
-  const match = /^(\d{4})\s*([a-z]{2})$/i.exec(trimmed)
-  return match ? `${match[1]} ${match[2]!.toUpperCase()}` : trimmed
-}
-
-const addressLines = computed(() => {
-  const address = props.item.location?.address
-  if (!address) {
-    return []
-  }
-
-  const streetLine = [address.street?.trim(), address.houseNumber?.trim()]
-    .filter(Boolean)
-    .join(' ')
-  const cityLine = [
-    address.postalCode ? formatPostalCode(address.postalCode) : '',
-    address.city?.trim(),
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  return [streetLine, cityLine].filter(Boolean)
-})
+const addressLines = computed(() =>
+  formatStoreAddressLines(props.item.location?.address),
+)
 
 const websiteUrl = computed(() => {
   const raw = props.item.websiteURL?.trim()

@@ -92,5 +92,24 @@ export const storesResponseSchema = z
     }
   })
 
+const suggestionAddressSchema = z.object({
+  street: z.string().optional(),
+  houseNumber: z.string().optional(),
+  postalCode: z.string().optional(),
+  city: z.string().optional(),
+})
+
+export const storeSuggestionSchema = z.object({
+  storeId: z.string(),
+  name: z.string(),
+  address: suggestionAddressSchema.optional(),
+})
+
+export const storeSuggestionsResponseSchema = z.object({
+  suggestions: z.array(storeSuggestionSchema),
+})
+
 export type Store = z.infer<typeof storeSchema>
 export type StoresResponse = z.infer<typeof storesResponseSchema>
+export type StoreSuggestion = z.infer<typeof storeSuggestionSchema>
+export type StoreSuggestionsResponse = z.infer<typeof storeSuggestionsResponseSchema>
